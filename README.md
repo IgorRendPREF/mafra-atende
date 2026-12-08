@@ -2,7 +2,8 @@
 
 The SQLite database lives at `backend/epainel.db`. It is **not** tracked in git — it is
 created and seeded automatically on first run by `backend/db.js` (`initDb()` seeds the
-default ADMIN/OPERADOR1 accounts, sample services, and config). Set `MAFRA_DB_PATH` to
+default ADMIN/OPERADOR1 accounts, sample services, and config).
+**Change the default ADMIN and OPERADOR1 passwords right after the first run.** Set `MAFRA_DB_PATH` to
 override the location (used by the test suite to run against a throwaway database).
 
 ## Deploy (LAN — Proxmox LXC)
@@ -18,7 +19,7 @@ a máquina-totem) são apps Electron que encontram o servidor por **hostname DNS
 
 ### Endereço
 - Sem DNS e sem HTTPS: os clientes falam direto com o IP do container
-  (`http://10.10.10.14`), pelo nginx na porta 80.
+  (`http://<IP_DO_SERVIDOR>`), pelo nginx na porta 80.
 - Esse endereço é o padrão embutido em `electron/config.js`. Mudou o IP do
   container? Edite `DEFAULT_SERVER_URL` e recompile os MSIs.
 
