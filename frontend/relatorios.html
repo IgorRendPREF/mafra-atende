@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mafra Atende - Relatórios de Atendimento</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="/vendor/fa/css/all.min.css"
+        onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css'">
+  <style>
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+      margin-bottom: 25px;
+    }
+
+    .kpi-card {
+      text-align: center;
+      padding: 24px;
+    }
+
+    .kpi-val {
+      font-size: 2.25rem;
+      font-weight: 800;
+      color: var(--accent-strong);
+      margin-top: 10px;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 25px;
+      margin-bottom: 25px;
+    }
+
+    @media (min-width: 900px) {
+      .charts-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .chart-box {
+      min-height: 350px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chart-container {
+      position: relative;
+      flex-grow: 1;
+      height: 280px;
+      width: 100%;
+    }
+
+    /* Status Badges */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .status-concluido {
+      background: rgba(46, 125, 50, 0.15);
+      color: #81c784;
+      border: 1px solid rgba(46, 125, 50, 0.3);
+    }
+    .status-ausente {
+      background: rgba(198, 40, 40, 0.15);
+      color: #e57373;
+      border: 1px solid rgba(198, 40, 40, 0.3);
+    }
+    .status-chamado {
+      background: rgba(30, 144, 255, 0.15);
+      color: #64b5f6;
+      border: 1px solid rgba(30, 144, 255, 0.3);
+    }
+    .status-espera {
+      background: rgba(255, 193, 7, 0.15);
+      color: #ffd54f;
+      border: 1px solid rgba(255, 193, 7, 0.3);
+    }
+
+    /* Scrollable Detailed Table */
+    .table-container {
+      overflow-x: auto;
+      max-height: 500px;
+      overflow-y: auto;
+      padding-right: 5px;
+      margin-top: 15px;
+    }
+
+    .table-container::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .table-container::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 4px;
+    }
+
+    .table-container::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+    }
+
+    .table-container::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .detailed-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.88rem;
+    }
+
+    .detailed-table th {
+      position: sticky;
+      top: 0;
+      background: #1e1e24; /* Solid color to prevent visual overlap under blur */
+      padding: 14px 10px;
+      border-bottom: 2px solid var(--b1);
+      color: var(--t2);
+      font-family: var(--font-title);
+      font-weight: 600;
+      z-index: 2;
+    }
+
+    .detailed-table td {
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--b1);
+      color: var(--t1);
+    }
+
+    .detailed-table tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <nav class="navbar">
+    <div class="logo" style="display: flex; align-items: center; gap: 10px;">
+      <img src="logo.png" alt="Mafra Atende Logo" style="height: 45px; width: auto; object-fit: contain;">
+      <span>Mafra Atende</span>
+    </div>
+    <div class="nav-links" style="align-items: center;" id="nav-links">
+      <a href="dashboard.html" class="btn btn-secondary" style="padding: 6px 16px; width: auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px;">
+        <i class="fa-solid fa-arrow-left"></i> Voltar ao Console Guichê
+      </a>
+      <span id="admin-badge" class="btn btn-secondary" style="padding: 6px 16px; cursor: default;">Admin</span>
+      <button onclick="logout()" class="btn btn-danger" style="padding: 6px 16px; width: auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px;">
+        <i class="fa-solid fa-right-from-bracket"></i> Sair
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Container -->
+  <div class="container" style="max-width: 1200px; margin: 0 auto; padding: 0 20px 60px 20px;">
+    
+    <header style="margin-top: 30px; margin-bottom: 25px;" class="slide-in">
+      <h2><i class="fa-solid fa-chart-column"></i> Relatórios de Atendimento</h2>
+      <p style="color: var(--t2);">Consulte os indicadores de desempenho, tempos de espera e o detalhamento das chamadas por setor.</p>
+    </header>
+
+    <!-- Filters Panel -->
+    <div class="glass-panel slide-in" style="animation-delay: 0.1s; margin-bottom: 25px;">
+      <h3 style="font-size: 1.2rem; margin-bottom: 15px; display: flex; align-items: center; gap: 8px;">
+        <i class="fa-solid fa-filter" style="color: var(--accent-strong);"></i> Filtros de Período & Fila
+      </h3>
+      <form id="filter-form" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; align-items: end;">
+        <div class="input-group" style="margin-bottom: 0;">
+          <label class="input-label" for="filter-data-inicial">Data Inicial</label>
+          <input type="date" class="input-control" id="filter-data-inicial" required>
+        </div>
+        
+        <div class="input-group" style="margin-bottom: 0;">
+          <label class="input-label" for="filter-data-final">Data Final</label>
+          <input type="date" class="input-control" id="filter-data-final" required>
+        </div>
+        
+        <div class="input-group" style="margin-bottom: 0;">
+          <label class="input-label" for="filter-servico">Fila / Serviço</label>
+          <select class="input-control" id="filter-servico">
+            <option value="">-- Todos os Serviços --</option>
+          </select>
+        </div>
+        
+        <div class="input-group" style="margin-bottom: 0; grid-column: 1 / -1;">
+          <label class="input-label">Atalhos de período</label>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;" onclick="setPreset('hoje')">Hoje</button>
+            <button type="button" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;" onclick="setPreset('7dias')">Últimos 7 dias</button>
+            <button type="button" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;" onclick="setPreset('mes')">Este mês</button>
+          </div>
+        </div>
+        <div>
+          <button type="submit" class="btn" style="width: 100%; justify-content: center; height: 45px; font-weight: 600;">
+            <i class="fa-solid fa-magnifying-glass"></i> Aplicar Filtros
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- KPI Metrics Row -->
+    <div class="stats-row slide-in" style="animation-delay: 0.15s;">
+      <div class="glass-panel kpi-card">
+        <h4 style="color: var(--t2); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.5px;">Senhas Emitidas</h4>
+        <div class="kpi-val" id="kpi-emitidas">0</div>
+      </div>
+      
+      <div class="glass-panel kpi-card">
+        <h4 style="color: var(--t2); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.5px;">Senhas Concluídas</h4>
+        <div class="kpi-val" id="kpi-concluidas" style="color: var(--state-success);">0</div>
+      </div>
+      
+      <div class="glass-panel kpi-card">
+        <h4 style="color: var(--t2); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.5px;">Méd. Tempo de Espera</h4>
+        <div class="kpi-val" id="kpi-espera" style="color: var(--accent-strong);">00:00</div>
+      </div>
+      
+      <div class="glass-panel kpi-card">
+        <h4 style="color: var(--t2); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.5px;">Méd. Atendimento</h4>
+        <div class="kpi-val" id="kpi-atendimento" style="color: var(--accent-purple);">00:00</div>
+      </div>
+    </div>
+
+    <!-- Charts Layout -->
+    <div class="charts-grid slide-in" style="animation-delay: 0.2s;">
+      <!-- Chart 1: Queue distributions -->
+      <div class="glass-panel chart-box">
+        <h3 style="font-size: 1.15rem; margin-bottom: 20px; border-bottom: 1px solid var(--b1); padding-bottom: 10px;">
+          <i class="fa-solid fa-chart-pie" style="color: var(--accent-strong); margin-right: 6px;"></i> Atendimentos por Fila
+        </h3>
+        <div class="chart-container">
+          <canvas id="chart-atendimentos-fila"></canvas>
+        </div>
+      </div>
+      
+      <!-- Chart 2: Average Wait time per queue -->
+      <div class="glass-panel chart-box">
+        <h3 style="font-size: 1.15rem; margin-bottom: 20px; border-bottom: 1px solid var(--b1); padding-bottom: 10px;">
+          <i class="fa-solid fa-chart-bar" style="color: var(--accent-strong); margin-right: 6px;"></i> Tempo Médio de Espera (segundos)
+        </h3>
+        <div class="chart-container">
+          <canvas id="chart-espera-fila"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-panel slide-in" style="animation-delay: 0.25s; margin-bottom: 25px;">
+      <h3 style="font-size: 1.15rem; margin-bottom: 20px; border-bottom: 1px solid var(--b1); padding-bottom: 10px;">
+        <i class="fa-solid fa-users" style="color: var(--accent-strong); margin-right: 6px;"></i> Produtividade e Média por Operador (Concluídos)
+      </h3>
+      <div class="chart-container" style="height: 320px;">
+        <canvas id="chart-operadores"></canvas>
+      </div>
+    </div>
+
+    <!-- Movimento por Horário -->
+    <div class="glass-panel slide-in" style="animation-delay: 0.27s; margin-bottom: 25px;">
+      <h3 style="font-size: 1.15rem; margin-bottom: 20px; border-bottom: 1px solid var(--b1); padding-bottom: 10px;">
+        <i class="fa-solid fa-clock" style="color: var(--accent-strong); margin-right: 6px;"></i> Movimento por Horário
+      </h3>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:20px;">
+        <div style="flex:1; min-width:160px; background:var(--s2); border:1px solid var(--b1); border-radius:8px; padding:12px 16px;">
+          <div style="font-size:0.72rem; color:var(--t3); text-transform:uppercase;">Horário de pico</div>
+          <div id="kpi-pico-hora" style="font-size:1.6rem; font-weight:700; color:var(--t1);">—</div>
+        </div>
+        <div style="flex:1; min-width:160px; background:var(--s2); border:1px solid var(--b1); border-radius:8px; padding:12px 16px;">
+          <div style="font-size:0.72rem; color:var(--t3); text-transform:uppercase;">Dia mais movimentado</div>
+          <div id="kpi-pico-dia" style="font-size:1.6rem; font-weight:700; color:var(--t1);">—</div>
+        </div>
+      </div>
+      <div class="chart-container" style="height: 280px; margin-bottom: 24px;">
+        <canvas id="chart-por-hora"></canvas>
+      </div>
+      <div class="chart-container" style="height: 260px;">
+        <canvas id="chart-por-dow"></canvas>
+      </div>
+    </div>
+
+    <!-- Detailed Report Panel -->
+    <div class="glass-panel slide-in" style="animation-delay: 0.3s;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--b1); padding-bottom: 15px; margin-bottom: 15px;">
+        <h3 style="font-size: 1.15rem; margin: 0;">
+          <i class="fa-solid fa-table-list" style="color: var(--accent-strong);"></i> Detalhamento dos Chamados
+        </h3>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span id="total-registros" style="font-size: 0.82rem; font-weight: 600; color: var(--t1); background: var(--s3); padding: 5px 14px; border-radius: 20px; border: 1px solid var(--b1);">0 registros</span>
+          <button onclick="exportCSV()" class="btn btn-secondary" id="btn-export-csv" style="padding: 6px 14px; font-size: 0.82rem;">
+            <i class="fa-solid fa-file-csv" aria-hidden="true"></i> Exportar CSV
+          </button>
+          <button onclick="exportarPDF()" class="btn btn-secondary" id="btn-export-pdf" style="padding: 6px 14px; font-size: 0.82rem;">
+            <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Exportar PDF
+          </button>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table class="detailed-table">
+          <thead>
+            <tr>
+              <th style="padding-left: 15px;">Senha</th>
+              <th>Serviço / Fila</th>
+              <th>Operador</th>
+              <th>Guichê</th>
+              <th>Emissão</th>
+              <th>Chamada</th>
+              <th style="text-align: center;">Espera</th>
+              <th style="text-align: center;">Atendimento</th>
+              <th style="text-align: right; padding-right: 15px;">Status</th>
+            </tr>
+          </thead>
+          <tbody id="detailed-table-body">
+            <!-- Dynamic rows -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Satisfação -->
+    <div class="report-card" style="margin-top: 24px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+        <h3 style="margin:0; font-size:1rem; color:var(--t1);">
+          <i class="fa-solid fa-face-smile" style="color: var(--accent-strong);"></i> Satisfação dos Cidadãos
+        </h3>
+        <button onclick="exportSatisfacaoCSV()" class="btn btn-secondary" id="btn-export-satisfacao" style="padding: 6px 14px; font-size: 0.82rem;">
+          <i class="fa-solid fa-file-csv"></i> Exportar CSV
+        </button>
+      </div>
+
+      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:16px;">
+        <div style="flex:1; min-width:120px; background:var(--s2); border:1px solid var(--b1); border-radius:8px; padding:12px 16px;">
+          <div style="font-size:0.72rem; color:var(--t3); text-transform:uppercase;">Respostas</div>
+          <div id="sat-total" style="font-size:1.6rem; font-weight:700; color:var(--t1);">0</div>
+        </div>
+        <div style="flex:1; min-width:120px; background:var(--s2); border:1px solid var(--b1); border-radius:8px; padding:12px 16px;">
+          <div style="font-size:0.72rem; color:var(--t3); text-transform:uppercase;">Nota média</div>
+          <div id="sat-media" style="font-size:1.6rem; font-weight:700; color:var(--t1);">0,0</div>
+        </div>
+        <div style="flex:1; min-width:120px; background:var(--s2); border:1px solid var(--b1); border-radius:8px; padding:12px 16px;">
+          <div style="font-size:0.72rem; color:var(--t3); text-transform:uppercase;">% Satisfeitos (≥4)</div>
+          <div id="sat-pct" style="font-size:1.6rem; font-weight:700; color:var(--t1);">0%</div>
+        </div>
+      </div>
+
+      <div class="table-container" style="margin-bottom:16px;">
+        <table class="detailed-table">
+          <thead><tr><th>Nota</th><th>Quantidade</th><th>%</th></tr></thead>
+          <tbody id="sat-distribuicao"></tbody>
+        </table>
+      </div>
+
+      <div style="display:flex; gap:16px; flex-wrap:wrap;">
+        <div class="table-container" style="flex:1; min-width:260px;">
+          <table class="detailed-table">
+            <thead><tr><th>Operador</th><th>Respostas</th><th>Média</th></tr></thead>
+            <tbody id="sat-por-operador"></tbody>
+          </table>
+        </div>
+        <div class="table-container" style="flex:1; min-width:260px;">
+          <table class="detailed-table">
+            <thead><tr><th>Serviço</th><th>Respostas</th><th>Média</th></tr></thead>
+            <tbody id="sat-por-servico"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="table-container" style="margin-top:16px;">
+        <table class="detailed-table">
+          <thead><tr><th>Nota</th><th>Comentário</th><th>Operador</th><th>Guichê</th><th>Data</th></tr></thead>
+          <tbody id="sat-comentarios"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Global Toast -->
+  <div id="toast" class="toast">
+    <span id="toast-icon"></span>
+    <span id="toast-message">Mensagem</span>
+  </div>
+
+  <!-- Chart.js vendored locally (offline LAN — no CDN dependency) -->
+  <script src="/vendor/chartjs/chart.umd.js"></script>
+  <script src="/vendor/jspdf/jspdf.umd.min.js"></script>
+  <script src="/vendor/jspdf/jspdf.plugin.autotable.min.js"></script>
+  <script src="report-pdf.js"></script>
+  <script src="auth.js"></script>
+  <script>
+    let _lastDetailedData = [];
+
+    const STATUS_MAP = { 1: 'Em Atendimento', 2: 'Concluído', 3: 'Ausente' };
+
+    function statusTextoPDF(code, hasChamada) {
+      if (code === 2) return 'Concluído';
+      if (code === 3) return 'Ausente';
+      return hasChamada ? 'Chamado' : 'Em Espera';
+    }
+
+    // hora_impressao/hora_chamada são gravadas como "HHMMSS" (sem separadores).
+    // Formata para "HH:MM". Ex.: "080045" -> "08:00".
+    function horaHHMM(hhmmss) {
+      const t = String(hhmmss == null ? '' : hhmmss);
+      return t.length >= 4 ? t.substring(0, 2) + ':' + t.substring(2, 4) : '';
+    }
+
+    function exportCSV() {
+      if (!_lastDetailedData.length) {
+        showToast('Carregue os dados antes de exportar.', 'error');
+        return;
+      }
+      const headers = ['Senha','Serviço','Operador','Guichê','Data Emissão','Hora Emissão','Hora Chamada','Espera (s)','Atend. (s)','Status'];
+      const rows = _lastDetailedData.map(r => [
+        r.identificador, r.servico_nome, r.operador_nome || '', r.guiche || '',
+        r.data_impressao || '', r.hora_impressao || '', r.hora_chamada || '',
+        r.tempo_chamada ?? '', r.tempo_atendimento ?? '',
+        STATUS_MAP[r.codigo_operacao] || ''
+      ]);
+      const csv = [headers, ...rows]
+        .map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
+        .join('\r\n');
+      const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `relatorio_${new Date().toISOString().slice(0,10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Carrega a logo.png como dataURL (uma vez) para embutir no PDF
+    let _logoDataUrl = null;
+    function carregarLogo() {
+      return new Promise(resolve => {
+        if (_logoDataUrl !== null) return resolve(_logoDataUrl);
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = img.naturalWidth; c.height = img.naturalHeight;
+          c.getContext('2d').drawImage(img, 0, 0);
+          try { _logoDataUrl = c.toDataURL('image/png'); } catch (e) { _logoDataUrl = ''; }
+          resolve(_logoDataUrl);
+        };
+        img.onerror = () => { _logoDataUrl = ''; resolve(''); };
+        img.src = 'logo.png';
+      });
+    }
+
+    function chartImg(chart, titulo) {
+      if (!chart) return null;
+      try { return { titulo, dataUrl: chart.toBase64Image('image/png', 1) }; } catch (e) { return null; }
+    }
+
+    async function exportarPDF() {
+      if (!_lastDetailedData.length) { showToast('Carregue os dados antes de exportar.', 'error'); return; }
+      showToast('Gerando PDF...', 'info');
+
+      const di = document.getElementById('filter-data-inicial').value;
+      const df = document.getElementById('filter-data-final').value;
+      const servSel = document.getElementById('filter-servico');
+      const servNome = servSel.value ? servSel.options[servSel.selectedIndex].text : 'Todos';
+      const fmtBR = s => { if (!s) return ''; const [y,m,d] = s.split('-'); return `${d}/${m}/${y}`; };
+
+      const logoDataUrl = await carregarLogo();
+
+      const graficos = [
+        chartImg(chartFila, 'Atendimentos por fila'),
+        chartImg(chartEspera, 'Tempo médio de espera'),
+        chartImg(chartOperador, 'Produtividade por operador'),
+        chartImg(chartHora, 'Movimento por horário'),
+        chartImg(chartDow, 'Movimento por dia da semana')
+      ].filter(Boolean);
+
+      const colunas = ['Senha','Serviço','Operador','Guichê','Emissão','Espera','Atend.','Status'];
+      const linhas = _lastDetailedData.map(r => [
+        r.identificador, r.servico_nome, r.operador_nome || '—', r.guiche || '—',
+        `${(r.data_impressao||'').split('-').reverse().join('/')} ${horaHHMM(r.hora_impressao)}`,
+        formatSeconds(r.tempo_chamada), formatSeconds(r.tempo_atendimento),
+        statusTextoPDF(r.codigo_operacao, !!r.data_chamada)
+      ]);
+
+      let satisfacao = null;
+      if (_lastSatisfacao && _lastSatisfacao.resumo) {
+        satisfacao = {
+          resumo: { total: _lastSatisfacao.resumo.total, media: _lastSatisfacao.resumo.media, pct: _lastSatisfacao.resumo.pct_satisfeito },
+          comentarios: (_lastSatisfacao.comentarios || []).slice(0, 30).map(c => ({
+            nota: c.nota, texto: c.comentarios || '', operador: c.operador || '—', data: c.data_hora || ''
+          }))
+        };
+      }
+
+      ReportPDF.gerar({
+        logoDataUrl,
+        periodo: `Período: ${fmtBR(di)} a ${fmtBR(df)}`,
+        filtros: `Serviço: ${servNome}`,
+        geradoEm: new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+        kpis: [
+          { label: 'Emitidas', valor: document.getElementById('kpi-emitidas').textContent },
+          { label: 'Concluídas', valor: document.getElementById('kpi-concluidas').textContent },
+          { label: 'Espera média', valor: document.getElementById('kpi-espera').textContent },
+          { label: 'Atend. médio', valor: document.getElementById('kpi-atendimento').textContent }
+        ],
+        graficos,
+        tabela: { colunas, linhas },
+        satisfacao,
+        fileName: `relatorio_${getTodayString()}.pdf`
+      });
+    }
+
+    let currentUser = null;
+    let chartFila = null;
+    let chartEspera = null;
+    let chartOperador = null;
+    let chartHora = null;
+    let chartDow = null;
+    const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+    // Chart.js draws to <canvas> and can't resolve CSS var(); read the active theme's
+    // token values so chart text/borders are themed (and readable on the dark surface).
+    function themeColors() {
+      const cs = getComputedStyle(document.documentElement);
+      const v = (n, fb) => (cs.getPropertyValue(n).trim() || fb);
+      return { t1: v('--t1', '#f1f5f9'), t2: v('--t2', '#94a3b8'), b1: v('--b1', 'rgba(255,255,255,0.06)') };
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      currentUser = await Auth.requireSession();
+      if (!currentUser) return;
+
+      // Render Admin vs Operator specific details
+      const badge = document.getElementById('admin-badge');
+      if (currentUser.funcao === 'administrador') {
+        badge.textContent = 'Admin (' + currentUser.nome + ')';
+      } else {
+        badge.textContent = 'Operador (' + currentUser.nome + ')';
+        badge.className = 'btn btn-secondary';
+        badge.style.background = 'rgba(255, 255, 255, 0.05)';
+        badge.style.borderColor = 'var(--b1)';
+      }
+
+      // Initialize calendar default dates (today) as fallback
+      const todayStr = getTodayString();
+      document.getElementById('filter-data-inicial').value = todayStr;
+      document.getElementById('filter-data-final').value = todayStr;
+
+      // Load filters list, restore last used filters, then load data
+      loadFilterServices().then(() => {
+        restaurarFiltros(); // sobrescreve com o último filtro usado, se houver
+        loadKPIs(); loadCharts(); loadDetailedReport(); loadSatisfacao(); loadHorarios();
+      });
+    });
+
+    // Logout function
+    function logout() {
+      Auth.logout();
+    }
+
+    // Helper to get local date string YYYY-MM-DD
+    function getTodayString() {
+      const d = new Date();
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    // Helper to construct query string with active filters and permissions
+    function getQueryString(includeService = true) {
+      const dataInicial = document.getElementById('filter-data-inicial').value;
+      const dataFinal = document.getElementById('filter-data-final').value;
+      const params = new URLSearchParams();
+      
+      if (dataInicial) params.append('data_inicial', dataInicial);
+      if (dataFinal) params.append('data_final', dataFinal);
+      
+      if (includeService) {
+        const servico = document.getElementById('filter-servico').value;
+        if (servico) params.append('codigo_atendimento', servico);
+      }
+      
+      // Enforce OU boundaries if operator
+      if (currentUser && currentUser.funcao !== 'administrador') {
+        params.append('usuarioId', currentUser.id);
+      }
+      
+      return params.toString();
+    }
+
+    // Format seconds to MM:SS or HH:MM:SS
+    function formatSeconds(secs) {
+      if (secs === null || secs === undefined || secs < 0) return '--:--';
+      const h = Math.floor(secs / 3600);
+      const m = Math.floor((secs % 3600) / 60);
+      const s = Math.floor(secs % 60);
+      if (h > 0) {
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    // Translate operational code to FontAwesome status badge
+    function getStatusBadge(code, hasChamada) {
+      if (code === 2) {
+        return '<span class="status-badge status-concluido"><i class="fa-solid fa-circle-check"></i> Concluído</span>';
+      } else if (code === 3) {
+        return '<span class="status-badge status-ausente"><i class="fa-solid fa-circle-xmark"></i> Ausente</span>';
+      } else {
+        if (hasChamada) {
+          return '<span class="status-badge status-chamado"><i class="fa-solid fa-phone"></i> Chamado</span>';
+        }
+        return '<span class="status-badge status-espera"><i class="fa-solid fa-clock"></i> Em Espera</span>';
+      }
+    }
+
+    // Load filter services options dynamically (grouped — no GERAL/PREFERENCIAL duplicates)
+    async function loadFilterServices() {
+      try {
+        let url = '/api/atendimentos/agrupados';
+        if (currentUser && currentUser.funcao !== 'administrador') {
+          url += `?usuarioId=${currentUser.id}`;
+        }
+        
+        const response = await Auth.apiFetch(url);
+        const services = await response.json();
+        
+        const select = document.getElementById('filter-servico');
+        select.innerHTML = '<option value="">-- Todos os Serviços --</option>';
+        
+        services.forEach(s => {
+          const opt = document.createElement('option');
+          // Store comma-separated all_ids so both GERAL and PREFERENCIAL are included
+          opt.value = (s.all_ids || [s.id]).join(',');
+          opt.textContent = s.nome;
+          select.appendChild(opt);
+        });
+      } catch (err) {
+        console.error('Erro ao carregar serviços de filtro:', err);
+      }
+    }
+
+    function setPreset(tipo) {
+      const di = document.getElementById('filter-data-inicial');
+      const df = document.getElementById('filter-data-final');
+      const fmt = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      const hoje = new Date();
+      if (tipo === 'hoje') { di.value = fmt(hoje); df.value = fmt(hoje); }
+      else if (tipo === '7dias') { const i = new Date(); i.setDate(i.getDate() - 6); di.value = fmt(i); df.value = fmt(hoje); }
+      else if (tipo === 'mes') { di.value = fmt(new Date(hoje.getFullYear(), hoje.getMonth(), 1)); df.value = fmt(hoje); }
+      document.getElementById('filter-form').requestSubmit();
+    }
+
+    function salvarFiltros() {
+      try {
+        localStorage.setItem('relatorios_filtros', JSON.stringify({
+          di: document.getElementById('filter-data-inicial').value,
+          df: document.getElementById('filter-data-final').value,
+          servico: document.getElementById('filter-servico').value
+        }));
+      } catch (e) {}
+    }
+
+    function restaurarFiltros() {
+      try {
+        const f = JSON.parse(localStorage.getItem('relatorios_filtros') || 'null');
+        if (!f) return false;
+        if (f.di) document.getElementById('filter-data-inicial').value = f.di;
+        if (f.df) document.getElementById('filter-data-final').value = f.df;
+        const sel = document.getElementById('filter-servico');
+        if (f.servico && [...sel.options].some(o => o.value === f.servico)) sel.value = f.servico;
+        return true;
+      } catch (e) { return false; }
+    }
+
+    // Submit filters form
+    document.getElementById('filter-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      salvarFiltros();
+      loadKPIs();
+      loadCharts();
+      loadDetailedReport();
+      loadSatisfacao();
+      loadHorarios();
+    });
+
+    // Fetch and display dashboard KPIs
+    async function loadKPIs() {
+      try {
+        const queryParams = getQueryString(true);
+        const response = await Auth.apiFetch(`/api/relatorios/geral?${queryParams}`);
+        const data = await response.json();
+        
+        let emitidas = 0;
+        let concluidas = 0;
+        
+        data.status.forEach(item => {
+          emitidas += item.total;
+          if (item.status === 'concluido') {
+            concluidas = item.total;
+          }
+        });
+
+        document.getElementById('kpi-emitidas').textContent = emitidas;
+        document.getElementById('kpi-concluidas').textContent = concluidas;
+        document.getElementById('kpi-espera').textContent = formatSeconds(data.avg_espera_segundos);
+        document.getElementById('kpi-atendimento').textContent = formatSeconds(data.avg_atendimento_segundos);
+      } catch (err) {
+        showToast('Erro ao buscar KPIs.', 'error');
+        console.error('Erro ao buscar KPIs:', err);
+      }
+    }
+
+    // Render interactive charts using filters
+    async function loadCharts() {
+      const C = themeColors();
+      try {
+        const queryParams = getQueryString(true);
+
+        // 1. Service Metrics
+        const resServico = await Auth.apiFetch(`/api/relatorios/por-servico?${queryParams}`);
+        const dataServico = await resServico.json();
+        
+        if (!dataServico.length) {
+          if (chartFila) { chartFila.destroy(); chartFila = null; }
+          if (chartEspera) { chartEspera.destroy(); chartEspera = null; }
+        }
+
+        const labelsServico = dataServico.map(d => d.servico_nome);
+        const totalsServico = dataServico.map(d => d.total);
+        const waitTimesServico = dataServico.map(d => Math.round(d.avg_espera || 0));
+
+        if (chartFila) chartFila.destroy();
+        if (chartEspera) chartEspera.destroy();
+
+        // Doughnut Chart
+        const ctxFila = document.getElementById('chart-atendimentos-fila').getContext('2d');
+        chartFila = new Chart(ctxFila, {
+          type: 'doughnut',
+          data: {
+            labels: labelsServico,
+            datasets: [{
+              data: totalsServico,
+              backgroundColor: [
+                'rgba(211, 47, 47, 0.75)',
+                'rgba(25, 118, 210, 0.75)',
+                'rgba(46, 125, 50, 0.75)',
+                'rgba(245, 124, 0, 0.75)',
+                'rgba(123, 31, 162, 0.75)',
+                'rgba(0, 131, 143, 0.75)',
+                'rgba(255, 82, 82, 0.75)',
+                'rgba(100, 181, 246, 0.75)',
+                'rgba(129, 199, 132, 0.75)',
+                'rgba(255, 167, 38, 0.75)',
+                'rgba(206, 147, 216, 0.75)',
+                'rgba(77, 208, 225, 0.75)'
+              ],
+              borderColor: C.b1,
+              borderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: 'right',
+                labels: { color: C.t1, font: { family: 'Plus Jakarta Sans', size: 11 } }
+              }
+            }
+          }
+        });
+
+        // Bar Chart (Wait times)
+        const ctxEspera = document.getElementById('chart-espera-fila').getContext('2d');
+        chartEspera = new Chart(ctxEspera, {
+          type: 'bar',
+          data: {
+            labels: labelsServico,
+            datasets: [{
+              label: 'Espera Média (segundos)',
+              data: waitTimesServico,
+              backgroundColor: 'rgba(255, 82, 82, 0.7)',
+              borderColor: C.b1,
+              borderWidth: 2,
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false }
+            },
+            scales: {
+              x: { ticks: { color: C.t2 }, grid: { display: false } },
+              y: { ticks: { color: C.t2 }, grid: { color: 'rgba(255,255,255,0.05)' } }
+            }
+          }
+        });
+
+        // 2. Operator Metrics
+        const resOperador = await Auth.apiFetch(`/api/relatorios/por-operador?${queryParams}`);
+        const dataOperador = await resOperador.json();
+        
+        const labelsOperador = dataOperador.map(d => d.operador_nome);
+        const totalAtendidos = dataOperador.map(d => d.total_atendidos);
+        const avgAtendimento = dataOperador.map(d => Math.round(d.avg_atendimento || 0));
+
+        if (chartOperador) chartOperador.destroy();
+
+        const ctxOperador = document.getElementById('chart-operadores').getContext('2d');
+        chartOperador = new Chart(ctxOperador, {
+          type: 'bar',
+          data: {
+            labels: labelsOperador,
+            datasets: [
+              {
+                label: 'Chamados Concluídos',
+                data: totalAtendidos,
+                backgroundColor: 'rgba(46, 125, 50, 0.7)',
+                borderColor: C.b1,
+                borderWidth: 2,
+                borderRadius: 6
+              },
+              {
+                label: 'Tempo Méd. Atendimento (segundos)',
+                data: avgAtendimento,
+                backgroundColor: 'rgba(211, 47, 47, 0.7)',
+                borderColor: C.b1,
+                borderWidth: 2,
+                borderRadius: 6
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                labels: { color: C.t1, font: { family: 'Plus Jakarta Sans' } }
+              }
+            },
+            scales: {
+              x: { ticks: { color: C.t2 }, grid: { display: false } },
+              y: { ticks: { color: C.t2 }, grid: { color: 'rgba(255,255,255,0.05)' } }
+            }
+          }
+        });
+
+      } catch (err) {
+        console.error('Erro ao renderizar gráficos:', err);
+      }
+    }
+
+    // Peak-hours analytics: volume by hour-of-day + weekday, with busiest-hour/day KPIs.
+    async function loadHorarios() {
+      const C = themeColors();
+      try {
+        const res = await Auth.apiFetch(`/api/relatorios/horarios?${getQueryString(true)}`);
+        const data = await res.json();
+
+        const peakHora = data.por_hora.reduce((a, b) => (b.total > a.total ? b : a), { hora: null, total: -1 });
+        const peakDow = data.por_dia_semana.reduce((a, b) => (b.total > a.total ? b : a), { dow: null, total: -1 });
+        document.getElementById('kpi-pico-hora').textContent = peakHora.total > 0 ? `${String(peakHora.hora).padStart(2, '0')}h` : '—';
+        document.getElementById('kpi-pico-dia').textContent = peakDow.total > 0 ? WEEKDAYS[peakDow.dow] : '—';
+
+        if (chartHora) chartHora.destroy();
+        if (chartDow) chartDow.destroy();
+
+        const barOptions = {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: C.t1, font: { family: 'Plus Jakarta Sans', size: 11 } } } },
+          scales: {
+            x: { ticks: { color: C.t2 }, grid: { color: 'rgba(255,255,255,0.04)' } },
+            y: { beginAtZero: true, ticks: { color: C.t2, precision: 0 }, grid: { color: 'rgba(255,255,255,0.04)' } }
+          }
+        };
+
+        const ctxH = document.getElementById('chart-por-hora').getContext('2d');
+        chartHora = new Chart(ctxH, {
+          type: 'bar',
+          data: {
+            labels: data.por_hora.map(h => `${String(h.hora).padStart(2, '0')}h`),
+            datasets: [{ label: 'Atendimentos por hora', data: data.por_hora.map(h => h.total), backgroundColor: 'rgba(25, 118, 210, 0.7)', borderColor: C.b1, borderWidth: 1, borderRadius: 4 }]
+          },
+          options: barOptions
+        });
+
+        const ctxD = document.getElementById('chart-por-dow').getContext('2d');
+        chartDow = new Chart(ctxD, {
+          type: 'bar',
+          data: {
+            labels: data.por_dia_semana.map(x => WEEKDAYS[x.dow]),
+            datasets: [{ label: 'Atendimentos por dia da semana', data: data.por_dia_semana.map(x => x.total), backgroundColor: 'rgba(46, 125, 50, 0.7)', borderColor: C.b1, borderWidth: 1, borderRadius: 4 }]
+          },
+          options: barOptions
+        });
+      } catch (err) {
+        console.error('Erro ao carregar horários:', err);
+      }
+    }
+
+    // Load and render detailed table list
+    async function loadDetailedReport() {
+      const tbody = document.getElementById('detailed-table-body');
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="9" style="text-align: center; padding: 30px; color: var(--t3);">
+            <i class="fa-solid fa-spinner fa-spin" style="margin-right: 8px;"></i> Carregando registros...
+          </td>
+        </tr>
+      `;
+      
+      try {
+        const queryParams = getQueryString(true);
+        const response = await Auth.apiFetch(`/api/relatorios/detalhado?${queryParams}`);
+        const data = await response.json();
+        _lastDetailedData = data;
+
+        tbody.innerHTML = '';
+        document.getElementById('total-registros').textContent = `${data.length} registro${data.length === 1 ? '' : 's'}`;
+        
+        if (data.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="9" style="text-align: center; padding: 30px; color: var(--t3);">
+                <i class="fa-solid fa-circle-info" style="margin-right: 8px;"></i> Nenhum atendimento registrado para o período ou filtros informados.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+        
+        data.forEach(row => {
+          const tr = document.createElement('tr');
+          
+          const formatDT = (dStr, tStr) => {
+            if (!dStr) return 'N/A';
+            const [y, m, d] = dStr.split('-');
+            return `${d}/${m}/${y} ${horaHHMM(tStr)}`;
+          };
+          
+          const emissao = formatDT(row.data_impressao, row.hora_impressao);
+          const chamada = formatDT(row.data_chamada, row.hora_chamada);
+          const esperaStr = formatSeconds(row.tempo_chamada);
+          const atendimentoStr = formatSeconds(row.tempo_atendimento);
+          const statusBadge = getStatusBadge(row.codigo_operacao, !!row.data_chamada);
+          
+          tr.innerHTML = `
+            <td style="padding: 12px 10px; font-weight: 700; color: var(--accent-strong); padding-left: 15px;">${row.identificador}</td>
+            <td style="padding: 12px 10px; font-weight: 500;">${row.servico_nome}</td>
+            <td style="padding: 12px 10px; color: var(--t2);">${row.operador_nome || 'N/A'}</td>
+            <td style="padding: 12px 10px; color: var(--t2);">${row.guiche || 'N/A'}</td>
+            <td style="padding: 12px 10px; font-size: 0.85rem; color: var(--t3);">${emissao}</td>
+            <td style="padding: 12px 10px; font-size: 0.85rem; color: var(--t3);">${chamada}</td>
+            <td style="padding: 12px 10px; text-align: center; font-weight: 600;">${esperaStr}</td>
+            <td style="padding: 12px 10px; text-align: center; font-weight: 600;">${atendimentoStr}</td>
+            <td style="padding: 12px 10px; text-align: right; padding-right: 15px;">${statusBadge}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="9" style="text-align: center; padding: 30px; color: var(--accent-red);">
+              <i class="fa-solid fa-triangle-exclamation" style="margin-right: 8px;"></i> Falha ao obter dados: ${err.message}
+            </td>
+          </tr>
+        `;
+      }
+    }
+
+    let _lastSatisfacao = null;
+
+    const SAT_EMOJI = { 1: '😡 Péssimo', 2: '😕 Ruim', 3: '😐 Regular', 4: '🙂 Bom', 5: '😀 Excelente' };
+
+    function satEscapeHtml(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, ch => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+      ));
+    }
+
+    async function loadSatisfacao() {
+      try {
+        const response = await Auth.apiFetch(`/api/relatorios/satisfacao?${getQueryString(true)}`);
+        const data = await response.json();
+        _lastSatisfacao = data;
+
+        document.getElementById('sat-total').textContent = data.resumo.total;
+        document.getElementById('sat-media').textContent = String(data.resumo.media).replace('.', ',');
+        document.getElementById('sat-pct').textContent = `${data.resumo.pct_satisfeito}%`;
+
+        document.getElementById('sat-distribuicao').innerHTML = data.distribuicao
+          .map(d => `<tr><td>${SAT_EMOJI[d.nota] || d.nota}</td><td>${d.total}</td><td>${d.pct}%</td></tr>`).join('');
+
+        document.getElementById('sat-por-operador').innerHTML = data.por_operador.length
+          ? data.por_operador.map(o => `<tr><td>${satEscapeHtml(o.operador) || '—'}</td><td>${o.total}</td><td>${String(o.media).replace('.', ',')}</td></tr>`).join('')
+          : '<tr><td colspan="3" style="text-align:center; color:var(--t3);">Sem dados</td></tr>';
+
+        document.getElementById('sat-por-servico').innerHTML = data.por_servico.length
+          ? data.por_servico.map(s => `<tr><td>${satEscapeHtml(s.servico) || '—'}</td><td>${s.total}</td><td>${String(s.media).replace('.', ',')}</td></tr>`).join('')
+          : '<tr><td colspan="3" style="text-align:center; color:var(--t3);">Sem dados</td></tr>';
+
+        document.getElementById('sat-comentarios').innerHTML = data.comentarios.length
+          ? data.comentarios.map(c => `<tr><td>${SAT_EMOJI[c.nota] || c.nota}</td><td>${satEscapeHtml(c.comentarios)}</td><td>${satEscapeHtml(c.operador) || '—'}</td><td>${satEscapeHtml(c.guiche) || '—'}</td><td>${satEscapeHtml(c.data_hora)}</td></tr>`).join('')
+          : '<tr><td colspan="5" style="text-align:center; color:var(--t3);">Sem comentários no período.</td></tr>';
+      } catch (err) {
+        console.error('Erro ao carregar satisfação:', err);
+      }
+    }
+
+    function exportSatisfacaoCSV() {
+      if (!_lastSatisfacao || !_lastSatisfacao.comentarios.length) {
+        if (typeof showToast === 'function') showToast('Sem comentários para exportar.'); else alert('Sem comentários para exportar.');
+        return;
+      }
+      const header = ['Nota', 'Comentario', 'Operador', 'Guiche', 'Servico', 'Data'];
+      const rows = _lastSatisfacao.comentarios.map(c => [c.nota, c.comentarios || '', c.operador || '', c.guiche || '', c.servico || '', c.data_hora || '']);
+      const csv = [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob(["﻿" + csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `satisfacao_${getTodayString()}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    // Toast notifications utility
+    function showToast(message, type = 'info') {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-message');
+      const toastIcon = document.getElementById('toast-icon');
+      
+      toastMsg.textContent = message;
+      if (type === 'success') {
+        toastIcon.className = 'fa-solid fa-circle-check';
+        toastIcon.style.color = 'var(--state-success)';
+        toast.style.borderLeftColor = 'var(--state-success)';
+      } else if (type === 'error') {
+        toastIcon.className = 'fa-solid fa-triangle-exclamation';
+        toastIcon.style.color = 'var(--accent-red)';
+        toast.style.borderLeftColor = 'var(--accent-red)';
+      } else {
+        toastIcon.className = 'fa-solid fa-circle-info';
+        toastIcon.style.color = 'var(--accent-strong)';
+        toast.style.borderLeftColor = 'var(--accent-strong)';
+      }
+      
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3000);
+    }
+  </script>
+</body>
+</html>

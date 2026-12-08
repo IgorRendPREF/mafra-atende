@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Mafra Atende - Configurar Servidor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Plus+Jakarta+Sans:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #121214;
+            --bg-secondary: #1e1e24;
+            --accent-blue: #d32f2f;
+            --accent-cyan: #ff5252;
+            --text-primary: #f8fafc;
+            --text-secondary: #cfd8dc;
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --raio: 16px;
+        }
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            background: rgba(30, 30, 36, 0.6);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--raio);
+            padding: 40px;
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+        }
+        h2 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2rem;
+            margin-top: 0;
+            margin-bottom: 10px;
+            font-weight: 800;
+        }
+        p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-bottom: 30px;
+        }
+        .input-group {
+            margin-bottom: 25px;
+            text-align: left;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+        input {
+            width: 100%;
+            padding: 14px 18px;
+            border-radius: var(--raio);
+            border: 1px solid var(--glass-border);
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-primary);
+            font-size: 1rem;
+            box-sizing: border-box;
+            transition: all 0.3s;
+        }
+        input:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+            background: rgba(255, 255, 255, 0.05);
+        }
+        button {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            color: white;
+            border: none;
+            padding: 16px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border-radius: var(--raio);
+            cursor: pointer;
+            width: 100%;
+            box-shadow: 0 4px 15px rgba(211, 47, 47, 0.25);
+            transition: all 0.3s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(211, 47, 47, 0.4);
+            filter: brightness(1.1);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        .error-msg {
+            color: #ff8a80;
+            font-size: 0.85rem;
+            margin-top: 15px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div style="font-size: 4rem; margin-bottom: 15px;">🌐</div>
+        <h2>Configurar Conexão</h2>
+        <p>Não foi possível conectar ao servidor central do Mafra Atende. Por favor, insira a URL correta abaixo:</p>
+        
+        <div class="input-group">
+            <label for="server-url">URL DO SERVIDOR CENTRAL</label>
+            <input type="url" id="server-url" placeholder="http://10.10.10.14" value="http://10.10.10.14">
+        </div>
+
+        <button onclick="salvarConfig()">Conectar ao Servidor</button>
+        <div id="error-message" class="error-msg">Por favor, insira uma URL válida (ex: http://192.168.1.50:8059)</div>
+    </div>
+
+    <script>
+        // Get URL parameter for current failed URL if passed
+        const urlParams = new URLSearchParams(window.location.search);
+        const failedUrl = urlParams.get('failed_url');
+        if (failedUrl) {
+            document.getElementById('server-url').value = failedUrl;
+        }
+
+        function salvarConfig() {
+            const urlInput = document.getElementById('server-url').value.trim();
+            if (!urlInput || !urlInput.startsWith('http')) {
+                document.getElementById('error-message').style.display = 'block';
+                return;
+            }
+            document.getElementById('error-message').style.display = 'none';
+            
+            // Send URL to main Electron process to save and reload
+            window.electronAPI.saveConfig(urlInput);
+        }
+    </script>
+</body>
+</html>

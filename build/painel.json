@@ -1,0 +1,23 @@
+{
+  "appId": "com.mafra.atende.painel",
+  "productName": "Mafra Atende Painel",
+  "copyright": "Copyright © 2026 Prefeitura de Mafra",
+  "directories": { "output": "dist/painel" },
+  "extraMetadata": { "main": "main-painel.js" },
+  "files": [
+    "main-painel.js",
+    "preload.js",
+    "electron/config.js",
+    "config-servidor.html",
+    "frontend/**/*"
+  ],
+  "win": { "target": ["msi"], "icon": "frontend/logo.png" },
+  "msi": {
+    "oneClick": false,
+    "perMachine": true,
+    "runAfterFinish": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "Mafra Atende Painel"
+  }
+}

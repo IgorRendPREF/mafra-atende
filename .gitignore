@@ -1,0 +1,13 @@
+node_modules/
+backups/
+backend/.jwt-secret
+backend/epainel.db
+
+# Brainstorming visual companion (mockups locais)
+.superpowers/
+
+# Local / sensivel
+.claude/settings.local.json
+.mcp.json
+.playwright-mcp/
+dist/

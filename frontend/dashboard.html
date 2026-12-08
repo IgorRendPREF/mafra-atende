@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mafra Atende - Console Guichê</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="/vendor/fa/css/all.min.css" id="fa-css"
+        onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css'">
+  <style>
+    html, body { height: 100vh; overflow: hidden; margin: 0; padding: 0; }
+
+    /* Countdown ring */
+    .countdown-wrap {
+      display: none; flex-direction: column; align-items: center; margin: 6px 0;
+    }
+    .countdown-wrap.visible { display: flex; }
+    .countdown-ring { position: relative; width: 60px; height: 60px; }
+    .countdown-ring svg { transform: rotate(-90deg); }
+    .countdown-ring circle { fill: none; stroke-width: 4; }
+    .countdown-ring .bg   { stroke: var(--b2); }
+    .countdown-ring .prog { stroke: var(--state-warning); stroke-linecap: round;
+                             transition: stroke-dashoffset 0.9s linear; }
+    .countdown-num {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.25rem; font-weight: 800; color: var(--state-warning);
+      font-family: monospace;
+    }
+    .countdown-label {
+      font-size: 0.65rem; color: var(--t3); margin-top: 3px;
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.65);
+      backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 200;
+      opacity: 0; pointer-events: none;
+      transition: opacity var(--dur-normal) var(--ease-out);
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: auto; }
+    .modal-box {
+      width: 100%; max-width: 380px;
+      background: var(--s2);
+      border: 1px solid var(--b2);
+      border-radius: 14px;
+      padding: 28px;
+      transform: scale(0.94) translateY(8px);
+      transition: transform var(--dur-normal) var(--ease-out);
+    }
+    .modal-overlay.open .modal-box { transform: scale(1) translateY(0); }
+    .modal-title {
+      font-family: var(--font-title); font-size: 1.15rem; font-weight: 700;
+      color: var(--t1); margin-bottom: 20px;
+    }
+    .modal-actions { display: flex; gap: 10px; margin-top: 24px; }
+
+    /* Pause modal — override display:none when .open is added */
+    #pausa-modal.open { display: flex !important; }
+
+    /* Focus-visible for custom interactive elements */
+    .cta-chamar:focus-visible,
+    .act-btn:focus-visible,
+    .segment-btn:focus-visible,
+    .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* Keyboard hint badge */
+    .kbd-hint {
+      font-family: monospace; font-size: 0.65rem; font-style: normal;
+      background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 4px; padding: 1px 5px; margin-left: 8px;
+      color: rgba(255,255,255,0.7); vertical-align: middle;
+    }
+
+    /* Disconnect banner */
+    .disconnect-banner {
+      position: fixed; top: 56px; left: 0; right: 0; z-index: 150;
+      background: rgba(245,158,11,0.12); border-bottom: 1px solid rgba(245,158,11,0.25);
+      padding: 7px 20px; font-size: 0.82rem; color: var(--state-warning);
+      display: none; align-items: center; gap: 8px;
+    }
+  </style>
+</head>
+<body class="app-shell">
+
+  <nav class="topbar" id="topbar">
+    <a href="index.html" class="topbar-logo">
+      <img src="logo.png" alt="Mafra Atende">
+      Mafra Atende
+    </a>
+    <div class="topbar-nav" id="topbar-nav">
+    </div>
+    <div class="topbar-actions">
+      <div class="user-pill" id="user-pill">
+        <span class="role-dot"></span>
+        <span id="operator-name">...</span>
+      </div>
+      <button class="icon-btn" id="btn-theme" title="Alternar tema" aria-label="Alternar tema" onclick="toggleTheme()">
+        <i class="fa-solid fa-circle-half-stroke" aria-hidden="true"></i>
+      </button>
+      <button id="btn-pausar" class="btn btn-secondary" onclick="togglePausa()" title="Pausar guichê" aria-label="Pausar guichê">
+        <i class="fa-solid fa-pause" aria-hidden="true"></i>
+        <span id="btn-pausar-label">Pausar</span>
+      </button>
+      <button class="icon-btn danger" title="Sair" aria-label="Sair" onclick="logout()">
+        <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+      </button>
+    </div>
+  </nav>
+
+  <div class="workspace">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <!-- Posto de Atendimento -->
+      <div class="sidebar-section">
+        <span class="sidebar-label">Posto de Atendimento</span>
+        <div class="segment">
+          <button id="btn-tipo-guiche" class="segment-btn active"
+                  onclick="setGuicheTipo('guiche')">
+            <i class="fa-solid fa-booth-curtain"></i> Guichê
+          </button>
+          <button id="btn-tipo-sala" class="segment-btn"
+                  onclick="setGuicheTipo('sala')">
+            <i class="fa-solid fa-door-open"></i> Sala
+          </button>
+        </div>
+
+        <div id="modo-guiche">
+          <input class="input-sm" type="number" id="guiche-id" min="1" value="1"
+                 placeholder="Número do guichê" onchange="saveGuicheConfig()">
+        </div>
+        <div id="modo-sala" style="display:none;">
+          <select class="input-sm" id="sala-numero" onchange="saveGuicheConfig()">
+            <option value="1">Sala 1</option>
+            <option value="2">Sala 2</option>
+            <option value="3">Sala 3</option>
+          </select>
+          <input class="input-sm" type="text" id="sala-obs"
+                 placeholder="Observação: 3ª sala à direita..."
+                 onchange="saveGuicheConfig()" style="margin-top:6px; font-size:0.78rem;">
+        </div>
+      </div>
+
+      <!-- Serviços -->
+      <div class="sidebar-section" style="flex-shrink:0;">
+        <span class="sidebar-label">Meus Serviços</span>
+        <p style="font-size:0.75rem; color:var(--t3); margin:0 0 4px;">
+          Serviços atribuídos pelo administrador via AD
+        </p>
+      </div>
+      <div class="servico-chips-container" id="queues-container">
+        <!-- Chips loaded dynamically -->
+      </div>
+    </aside>
+
+    <!-- MAIN AREA -->
+    <main class="main-area" id="main-area">
+      <!-- Ticket Hero -->
+      <div class="ticket-hero" id="ticket-hero">
+        <div class="ticket-hero-left">
+          <span class="ticket-label">Senha Atual</span>
+          <div class="ticket-number" id="active-ticket-id">----</div>
+          <div class="ticket-service" id="active-ticket-service"></div>
+          <div class="ticket-guiche" id="active-ticket-guiche"></div>
+        </div>
+        <div class="ticket-hero-right">
+          <span class="status-chip none" id="call-status">Sem Atendimento</span>
+          <div class="timer-compact" id="timer-box">00:00:00</div>
+          <div class="countdown-wrap" id="countdown-wrap">
+            <div class="countdown-ring">
+              <svg width="60" height="60" viewBox="0 0 60 60">
+                <circle class="bg" cx="30" cy="30" r="26"/>
+                <circle class="prog" id="countdown-circle" cx="30" cy="30" r="26"
+                  stroke-dasharray="163.4" stroke-dashoffset="0"/>
+              </svg>
+              <div class="countdown-num" id="countdown-num">15</div>
+            </div>
+            <div class="countdown-label">Iniciando em...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary CTA -->
+      <button id="btn-chamar" class="cta-chamar" onclick="chamarProxima()" title="Chamar próxima senha (Espaço / F9)">
+        <i class="fa-solid fa-bell" aria-hidden="true"></i>
+        Chamar Próxima Senha
+        <kbd class="kbd-hint">Espaço</kbd>
+      </button>
+
+      <!-- Contextual Actions -->
+      <div class="actions-bar" id="actions-bar">
+        <button id="btn-repetir" class="act-btn" onclick="repetirChamado()" disabled>
+          <i class="fa-solid fa-volume-high"></i> Repetir Chamado
+        </button>
+        <button id="btn-iniciar" class="act-btn" onclick="iniciarManual()" disabled>
+          <i class="fa-solid fa-play"></i> Iniciar Agora
+        </button>
+        <button id="btn-concluir" class="act-btn success-btn" onclick="openConcludeModal()" disabled>
+          <i class="fa-solid fa-check"></i> Concluir
+        </button>
+        <button id="btn-ausente" class="act-btn danger-btn" onclick="marcarAusente()" disabled>
+          <i class="fa-solid fa-xmark"></i> Ausente
+        </button>
+        <button id="btn-encaminhar" class="act-btn" onclick="openEncaminharModal()" disabled>
+          <i class="fa-solid fa-share"></i> Encaminhar
+        </button>
+      </div>
+
+      <!-- Queue List -->
+      <div class="queue-list-wrap">
+        <div class="queue-list-header">
+          <span class="queue-list-title">Fila de Espera</span>
+          <span class="queue-total-badge" id="total-waiting-count">0</span>
+        </div>
+        <div class="queue-list-body" id="waiting-tickets-list">
+          <div class="queue-empty">
+            <i class="fa-regular fa-circle-check"></i>
+            Nenhuma senha na fila agora.<br>Bom atendimento!
+          </div>
+        </div>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Conclude Modal -->
+  <div id="concluir-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-title">Concluir Atendimento</div>
+      <div class="input-group">
+        <label class="input-label" for="concluir-classificacao">Classificação</label>
+        <select class="input-control" id="concluir-classificacao">
+          <option value="Suporte Geral">Suporte Geral</option>
+          <option value="Informação/Orientação">Informação / Orientação</option>
+          <option value="Pagamento/Recebimento">Pagamento / Recebimento</option>
+          <option value="Reclamação/Sugestão">Reclamação / Sugestão</option>
+          <option value="Outros">Outros</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button onclick="closeConcludeModal()" class="btn btn-secondary" style="flex:1;justify-content:center;">Cancelar</button>
+        <button onclick="concluirAtendimento()" class="btn btn-success" style="flex:1;justify-content:center;">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Transfer Modal -->
+  <div id="encaminhar-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-title">Encaminhar Senha</div>
+      <div class="input-group">
+        <label class="input-label" for="encaminhar-atendimento">Fila de Destino</label>
+        <select class="input-control" id="encaminhar-atendimento"></select>
+      </div>
+      <div class="modal-actions">
+        <button onclick="closeEncaminharModal()" class="btn btn-secondary" style="flex:1;justify-content:center;">Cancelar</button>
+        <button onclick="encaminharSenha()" class="btn" style="flex:1;justify-content:center;background:var(--accent);">Confirmar Encaminhamento</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ausente Confirm Modal -->
+  <div id="ausente-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-title">Marcar como Ausente?</div>
+      <p style="font-size:0.875rem; color:var(--t2); margin-bottom:4px;">
+        Senha <strong id="ausente-ticket-id" style="color:var(--t1)">--</strong> será marcada como ausente e removida da fila.
+      </p>
+      <div class="modal-actions">
+        <button onclick="closeAusenteModal()" class="btn btn-secondary" style="flex:1;justify-content:center;">Cancelar</button>
+        <button onclick="confirmarAusente()" class="btn btn-danger" style="flex:1;justify-content:center;">Confirmar Ausente</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Disconnect Banner -->
+  <div id="disconnect-banner" class="disconnect-banner">
+    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+    Conexão com o servidor perdida. Tentando reconectar...
+  </div>
+
+  <!-- Global Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span id="toast-icon" aria-hidden="true">i</span>
+    <span id="toast-message">Mensagem</span>
+  </div>
+
+  <!-- Pause Modal -->
+  <div id="pausa-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pausa-modal-title" style="display:none;">
+    <div class="modal-box" style="max-width: 400px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+        <div id="pausa-modal-title" class="modal-title" style="margin:0;">Pausar Guichê</div>
+        <button onclick="closePausaModal()" class="btn btn-secondary" style="padding:6px 10px;" aria-label="Fechar">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+      <p style="color:var(--t2);margin-bottom:16px;font-size:0.9rem;">Selecione o motivo da pausa:</p>
+      <div style="display:flex;flex-direction:column;gap:8px;" id="pausa-motivos">
+        <label style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;cursor:pointer;border:1px solid var(--b1);color:var(--t1);">
+          <input type="radio" name="pausa-motivo" value="Almoço" checked style="accent-color:var(--accent);"> Almoço
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;cursor:pointer;border:1px solid var(--b1);color:var(--t1);">
+          <input type="radio" name="pausa-motivo" value="Pausa" style="accent-color:var(--accent);"> Pausa
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;cursor:pointer;border:1px solid var(--b1);color:var(--t1);">
+          <input type="radio" name="pausa-motivo" value="Reunião" style="accent-color:var(--accent);"> Reunião
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;cursor:pointer;border:1px solid var(--b1);color:var(--t1);">
+          <input type="radio" name="pausa-motivo" value="Outro" style="accent-color:var(--accent);"> Outro
+        </label>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:20px;">
+        <button onclick="closePausaModal()" class="btn btn-secondary" style="flex:1;justify-content:center;">Cancelar</button>
+        <button onclick="confirmarPausa()" class="btn" style="flex:1;justify-content:center;">
+          <i class="fa-solid fa-pause" aria-hidden="true"></i> Pausar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="auth.js"></script>
+  <script>
+    const socket = io();
+    let currentUser = null;
+    let currentTicket = null;
+    let atendimentos = [];
+    let timerInterval = null;
+    let timerSeconds = 0;
+
+    // Maps stored color names (designacao_cor) to CSS values for the chip dots.
+    const CORES_CSS = {
+      VERMELHO: '#d32f2f', AMARELO: '#f1c40f', VERDE: '#2ecc71', AZUL: '#2196f3',
+      LARANJA: '#ff9800', ROXO: '#9c27b0', ROSA: '#e91e63', CINZA: '#9e9e9e',
+      PRETO: '#424242', BRANCO: '#e0e0e0', red: '#d32f2f'
+    };
+    const corParaCss = (cor) => CORES_CSS[String(cor || '').toUpperCase()] || CORES_CSS[cor] || 'var(--accent)';
+
+    // ── 15-second auto-start countdown ──────────────────────────────────
+    const AUTOSTART_SECONDS = 15;
+    let countdownInterval = null;
+    let countdownRemaining = 0;
+
+    function startCountdown() {
+      stopCountdown();
+      countdownRemaining = AUTOSTART_SECONDS;
+      const circle = document.getElementById('countdown-circle');
+      const numEl  = document.getElementById('countdown-num');
+      const wrap   = document.getElementById('countdown-wrap');
+      const circumference = 2 * Math.PI * 26; // r=26 matches SVG
+
+      wrap.classList.add('visible');
+      numEl.textContent = countdownRemaining;
+      circle.style.strokeDashoffset = '0';
+
+      countdownInterval = setInterval(() => {
+        countdownRemaining--;
+        numEl.textContent = Math.max(0, countdownRemaining);
+        const offset = circumference * (1 - countdownRemaining / AUTOSTART_SECONDS);
+        circle.style.strokeDashoffset = offset;
+
+        if (countdownRemaining <= 0) {
+          stopCountdown();
+          iniciarAtendimento(); // auto-start
+        }
+      }, 1000);
+    }
+
+    function stopCountdown() {
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+      }
+      document.getElementById('countdown-wrap').classList.remove('visible');
+    }
+
+    // Check Authentication
+    document.addEventListener("DOMContentLoaded", async () => {
+      // Restore saved theme
+      if (localStorage.getItem('theme') === 'light') {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+
+      // Check for SSO query parameter (used by the Electron app)
+      const urlParams = new URLSearchParams(window.location.search);
+      const ssoUser = urlParams.get('sso_user');
+
+      if (ssoUser) {
+        try {
+          const ssoResponse = await Auth.apiFetch('/api/auth/sso', {
+            method: 'POST',
+            body: JSON.stringify({ username: ssoUser })
+          });
+          const ssoData = await ssoResponse.json();
+          if (ssoData.success && ssoData.token) {
+            Auth.saveToken(ssoData.token);
+          }
+        } catch (e) {
+          console.error("Erro na autenticação SSO:", e);
+        }
+      }
+
+      currentUser = await Auth.requireSession();
+      if (!currentUser) return;
+      document.getElementById('operator-name').textContent = currentUser.nome;
+
+      const nav = document.getElementById('topbar-nav');
+      const reportsLink = document.createElement('a');
+      reportsLink.href = 'relatorios.html';
+      reportsLink.className = 'topbar-link';
+      reportsLink.innerHTML = '<i class="fa-solid fa-chart-line"></i> Relatórios';
+      nav.appendChild(reportsLink);
+
+      if (currentUser.funcao === 'administrador') {
+        const configLink = document.createElement('a');
+        configLink.href = 'config.html';
+        configLink.className = 'topbar-link';
+        configLink.innerHTML = '<i class="fa-solid fa-gears"></i> Config';
+        nav.appendChild(configLink);
+      }
+      
+      // Load posto config from localStorage
+      const savedTipo = localStorage.getItem('guiche_tipo') || 'guiche';
+      setGuicheTipo(savedTipo, true);
+      if (savedTipo === 'guiche') {
+        const savedGuiche = localStorage.getItem('guiche_id');
+        if (savedGuiche) document.getElementById('guiche-id').value = savedGuiche;
+      } else {
+        document.getElementById('sala-numero').value = localStorage.getItem('sala_numero') || '1';
+        document.getElementById('sala-obs').value    = localStorage.getItem('sala_obs')    || '';
+      }
+
+      loadAtendimentos().then(() => {
+        loadFilaStatus();
+      });
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        closeConcludeModal();
+        closeEncaminharModal();
+        closeAusenteModal();
+        closePausaModal();
+        return;
+      }
+      // Space / F9: call next ticket when no modal is open and no input is focused
+      const anyModalOpen = document.querySelector('.modal-overlay.open');
+      const activeTag = document.activeElement?.tagName;
+      const inInput = activeTag === 'INPUT' || activeTag === 'SELECT' || activeTag === 'TEXTAREA';
+      if ((e.key === ' ' || e.key === 'F9') && !anyModalOpen && !inInput) {
+        e.preventDefault();
+        const btn = document.getElementById('btn-chamar');
+        if (!btn.disabled) chamarProxima();
+      }
+    });
+
+    // Socket disconnect / reconnect indicator
+    socket.on('disconnect', () => {
+      const banner = document.getElementById('disconnect-banner');
+      if (banner) banner.style.display = 'flex';
+    });
+    socket.on('connect', () => {
+      const banner = document.getElementById('disconnect-banner');
+      if (banner) banner.style.display = 'none';
+    });
+
+    // Listen to real-time events
+    socket.on('fila-status', (list) => {
+      updateFilaStatusUI(list);
+    });
+
+    socket.on('nova-senha-espera', () => {
+      loadFilaStatus();
+    });
+
+    async function loadAtendimentos() {
+      try {
+        // Use grouped endpoint: merges GERAL/PREFERENCIAL into single entry per sector
+        const response = await Auth.apiFetch(`/api/atendimentos/agrupados?usuarioId=${currentUser.id}`);
+        atendimentos = await response.json();
+        
+        // Render assigned-service chips
+        const container = document.getElementById('queues-container');
+        container.innerHTML = '';
+        
+        // Populate transfer dropdown (use flat list for transfer)
+        const flatResponse = await Auth.apiFetch(`/api/atendimentos?usuarioId=${currentUser.id}`);
+        const flatAtendimentos = await flatResponse.json();
+        const select = document.getElementById('encaminhar-atendimento');
+        select.innerHTML = '';
+        flatAtendimentos.forEach(service => {
+          const opt = document.createElement('option');
+          opt.value = service.id;
+          opt.textContent = service.nome;
+          select.appendChild(opt);
+        });
+
+        atendimentos.forEach(service => {
+          const chip = document.createElement('div');
+          chip.className = 'servico-chip';
+
+          const dot = document.createElement('span');
+          dot.className = 'chip-dot';
+          dot.style.background = corParaCss(service.cor);
+
+          const nome = document.createElement('span');
+          nome.textContent = service.nome.replace(/\s+(GERAL|PREFERENCIAL)\s*$/i, '').trim();
+
+          const badge = document.createElement('span');
+          badge.className = 'count-badge';
+          badge.id = `badge-count-${service.id}`;
+          badge.textContent = '0';
+
+          chip.appendChild(dot);
+          chip.appendChild(nome);
+          chip.appendChild(badge);
+          container.appendChild(chip);
+        });
+      } catch (err) {
+        showToast('Erro ao carregar serviços. Recarregue a página.', 'error');
+      }
+    }
+
+    async function loadFilaStatus() {
+      try {
+        const response = await Auth.apiFetch(`/api/senhas/espera?usuarioId=${currentUser.id}`);
+        const senhas = await response.json();
+        
+        // Build a map of atendimento_id -> group for badge aggregation
+        // Each grouped service has all_ids that cover both GERAL and PREFERENCIAL
+        const countByGroup = {};
+        atendimentos.forEach(a => {
+          countByGroup[a.id] = 0; // canonical (GERAL) id
+        });
+
+        // Map each ticket to its group's canonical ID
+        // We need a reverse map: raw atendimento_id -> canonical group id
+        const reverseMap = {};
+        atendimentos.forEach(a => {
+          (a.all_ids || [a.id]).forEach(rawId => {
+            reverseMap[rawId] = a.id;
+          });
+        });
+
+        senhas.forEach(s => {
+          const groupId = reverseMap[s.atendimento_id];
+          if (groupId !== undefined && countByGroup[groupId] !== undefined) {
+            countByGroup[groupId]++;
+          }
+        });
+
+        // Update badge counts
+        Object.keys(countByGroup).forEach(gId => {
+          const badge = document.getElementById(`badge-count-${gId}`);
+          if (badge) {
+            badge.textContent = countByGroup[gId];
+            badge.classList.toggle('has-items', countByGroup[gId] > 0);
+          }
+        });
+
+        // Render waiting tickets list
+        const waitListContainer = document.getElementById('waiting-tickets-list');
+        const totalWaitBadge = document.getElementById('total-waiting-count');
+        
+        if (waitListContainer) {
+          const existingCodes = new Set(
+            [...waitListContainer.querySelectorAll('.queue-row')].map(el => el.dataset.code)
+          );
+
+          totalWaitBadge.textContent = senhas.length;
+          totalWaitBadge.classList.toggle('nonzero', senhas.length > 0);
+
+          if (senhas.length === 0) {
+            waitListContainer.innerHTML = `
+              <div class="queue-empty">
+                <i class="fa-regular fa-circle-check"></i>
+                Nenhuma senha na fila agora.<br>Bom atendimento!
+              </div>
+            `;
+          } else {
+            waitListContainer.innerHTML = '';
+            senhas.forEach(s => {
+              const baseName = (s.servico_nome || '')
+                .replace(/\s+GERAL\s*$/i, '').replace(/\s+PREFERENCIAL\s*$/i, '').trim();
+              const isNew = !existingCodes.has(s.identificador);
+              const row = document.createElement('div');
+              row.className = 'queue-row' + (isNew ? ' new-highlight' : '');
+              row.dataset.code = s.identificador;
+              const timeStr = s.impressao_data
+                ? new Date(s.impressao_data).toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'})
+                : '';
+              row.innerHTML = `
+                <span class="queue-row-code">${s.identificador}${s.preferencial ? ' <span class="pref-tag">PREF</span>' : ''}</span>
+                <div class="queue-row-meta">
+                  <span class="queue-row-service">${baseName}</span>
+                  ${s.nome_cliente ? `<span class="queue-row-name">${s.nome_cliente}</span>` : ''}
+                </div>
+                <span class="queue-row-time">${timeStr}</span>
+              `;
+              waitListContainer.appendChild(row);
+            });
+          }
+        }
+      } catch (err) {
+        console.error('Erro ao atualizar fila status:', err);
+      }
+    }
+
+    function updateFilaStatusUI(list) {
+      loadFilaStatus();
+    }
+
+    function setGuicheTipo(tipo, silent) {
+      localStorage.setItem('guiche_tipo', tipo);
+      const isGuiche = tipo === 'guiche';
+      document.getElementById('modo-guiche').style.display = isGuiche ? '' : 'none';
+      document.getElementById('modo-sala').style.display   = isGuiche ? 'none' : '';
+      document.getElementById('btn-tipo-guiche').classList.toggle('active', isGuiche);
+      document.getElementById('btn-tipo-sala').classList.toggle('active', !isGuiche);
+      if (!silent) showToast(isGuiche ? 'Modo Guichê' : 'Modo Sala', 'success');
+    }
+
+    function saveGuicheConfig() {
+      const tipo = localStorage.getItem('guiche_tipo') || 'guiche';
+      if (tipo === 'guiche') {
+        localStorage.setItem('guiche_id', document.getElementById('guiche-id').value);
+        showToast('Guichê atualizado!', 'success');
+      } else {
+        localStorage.setItem('sala_numero', document.getElementById('sala-numero').value);
+        localStorage.setItem('sala_obs',    document.getElementById('sala-obs').value);
+        showToast('Sala atualizada!', 'success');
+      }
+    }
+
+    // Kept for any legacy references
+    function saveGuicheId() { saveGuicheConfig(); }
+
+    // Call Next Ticket
+    async function chamarProxima() {
+      // [A-8] Disable immediately to prevent double-click duplicate requests
+    const btnChamar = document.getElementById('btn-chamar');
+    btnChamar.disabled = true;
+
+    const guicheTipo = localStorage.getItem('guiche_tipo') || 'guiche';
+    const guiche = guicheTipo === 'sala'
+      ? ('Sala ' + (document.getElementById('sala-numero').value || '1'))
+      : document.getElementById('guiche-id').value;
+    const observacao = guicheTipo === 'sala'
+      ? document.getElementById('sala-obs').value.trim()
+      : '';
+
+      // Use all AD-assigned services (no manual selection)
+      const selectedIds = [];
+      atendimentos.forEach(a => {
+        (a.all_ids || [a.id]).forEach(id => {
+          if (!selectedIds.includes(id)) selectedIds.push(id);
+        });
+      });
+
+      if (selectedIds.length === 0) {
+        showToast('Nenhum serviço atribuído. Contacte o administrador.', 'error');
+        return;
+      }
+
+      try {
+        const response = await Auth.apiFetch('/api/senhas/chamar-proxima', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            operadorId: currentUser.id,
+            guiche: guicheTipo === 'sala' ? guiche : parseInt(guiche),
+            atendimentosIds: selectedIds,
+            observacao: observacao
+          })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          currentTicket = data.ticket;
+          updateActiveTicketUI('calling');
+          startTimer();
+          startCountdown();
+          showToast('Senha chamada com sucesso!', 'success');
+        } else {
+          btnChamar.disabled = false; // re-enable if nothing was called
+          showToast(data.message || 'Erro ao chamar senha.', 'info');
+        }
+      } catch (err) {
+        btnChamar.disabled = false; // re-enable on network error
+        showToast('Erro de rede — tente novamente.', 'error');
+      }
+    }
+
+    // Recall ticket — also resets countdown
+    async function repetirChamado() {
+      if (!currentTicket) return;
+      const tipo = localStorage.getItem('guiche_tipo') || 'guiche';
+      const observacao = tipo === 'sala'
+        ? (document.getElementById('sala-obs').value.trim())
+        : '';
+      try {
+        const response = await Auth.apiFetch('/api/senhas/chamar-novamente', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ticketId: currentTicket.id, observacao: observacao })
+        });
+        const data = await response.json();
+        if (data.success) {
+          startCountdown();           // restart 15-s countdown
+          showToast('Chamado repetido no painel.', 'success');
+        }
+      } catch (err) {
+        showToast('Erro de rede — tente novamente.', 'error');
+      }
+    }
+
+    // Manual "Iniciar Agora" button — cancels countdown and starts immediately
+    function iniciarManual() {
+      stopCountdown();
+      iniciarAtendimento();
+    }
+
+    // Start service (called by auto-countdown or manual button)
+    async function iniciarAtendimento() {
+      if (!currentTicket) return;
+      stopCountdown();
+      try {
+        const response = await Auth.apiFetch('/api/senhas/iniciar-atendimento', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ticketId: currentTicket.id })
+        });
+        const data = await response.json();
+        if (data.success) {
+          updateActiveTicketUI('active');
+          showToast('Atendimento iniciado!', 'success');
+        }
+      } catch (err) {
+        showToast('Erro de rede — tente novamente.', 'error');
+      }
+    }
+
+    // Conclude modal
+    function openConcludeModal() {
+      document.getElementById('concluir-modal').classList.add('open');
+    }
+    function closeConcludeModal() {
+      document.getElementById('concluir-modal').classList.remove('open');
+    }
+
+    async function concluirAtendimento() {
+      if (!currentTicket) return;
+      const btn = document.getElementById('btn-concluir');
+      btn.disabled = true;
+      const select = document.getElementById('concluir-classificacao');
+      const classificacao = select.value;
+
+      try {
+        const response = await Auth.apiFetch('/api/senhas/concluir', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ticketId: currentTicket.id, classificacao })
+        });
+        const data = await response.json();
+        if (data.success) {
+          closeConcludeModal();
+          stopTimer();
+          currentTicket = null;
+          updateActiveTicketUI('none');
+          showToast('Atendimento concluído!', 'success');
+        } else {
+          btn.disabled = false;
+        }
+      } catch (err) {
+        btn.disabled = false;
+        showToast('Erro ao concluir — tente novamente.', 'error');
+      }
+    }
+
+    // Mark client as absent — opens confirm modal first
+    function marcarAusente() {
+      if (!currentTicket) return;
+      document.getElementById('ausente-ticket-id').textContent = currentTicket.identificador;
+      document.getElementById('ausente-modal').classList.add('open');
+    }
+
+    function closeAusenteModal() {
+      document.getElementById('ausente-modal').classList.remove('open');
+    }
+
+    async function confirmarAusente() {
+      if (!currentTicket) return;
+      const btn = document.getElementById('btn-ausente');
+      btn.disabled = true;
+      closeAusenteModal();
+      stopCountdown();
+      try {
+        const response = await Auth.apiFetch('/api/senhas/ausente', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ticketId: currentTicket.id })
+        });
+        const data = await response.json();
+        if (data.success) {
+          stopTimer();
+          currentTicket = null;
+          updateActiveTicketUI('none');
+          showToast('Cliente marcado como Ausente.', 'success');
+        } else {
+          btn.disabled = false;
+        }
+      } catch (err) {
+        btn.disabled = false;
+        showToast('Erro de rede — tente novamente.', 'error');
+      }
+    }
+
+    // Transfer/Encaminhar Modal
+    function openEncaminharModal() {
+      document.getElementById('encaminhar-modal').classList.add('open');
+    }
+    function closeEncaminharModal() {
+      document.getElementById('encaminhar-modal').classList.remove('open');
+    }
+
+    async function encaminharSenha() {
+      if (!currentTicket) return;
+      const select = document.getElementById('encaminhar-atendimento');
+      const novoAtendimentoId = select.value;
+
+      try {
+        const response = await Auth.apiFetch('/api/senhas/encaminhar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ticketId: currentTicket.id, novoAtendimentoId })
+        });
+        const data = await response.json();
+        if (data.success) {
+          closeEncaminharModal();
+          stopTimer();
+          currentTicket = null;
+          updateActiveTicketUI('none');
+          showToast('Senha encaminhada com sucesso!', 'success');
+        }
+      } catch (err) {
+        showToast('Erro ao encaminhar — tente novamente.', 'error');
+      }
+    }
+
+    // UI state switcher
+    function updateActiveTicketUI(state) {
+  const hero    = document.getElementById('ticket-hero');
+  const numEl   = document.getElementById('active-ticket-id');
+  const svcEl   = document.getElementById('active-ticket-service');
+  const gchEl   = document.getElementById('active-ticket-guiche');
+  const chip    = document.getElementById('call-status');
+
+  const btnChamar     = document.getElementById('btn-chamar');
+  const btnRepetir    = document.getElementById('btn-repetir');
+  const btnIniciar    = document.getElementById('btn-iniciar');
+  const btnConcluir   = document.getElementById('btn-concluir');
+  const btnAusente    = document.getElementById('btn-ausente');
+  const btnEncaminhar = document.getElementById('btn-encaminhar');
+
+  hero.className = 'ticket-hero';
+  numEl.className = 'ticket-number';
+  chip.className = 'status-chip';
+
+  if (state === 'none') {
+    chip.textContent = 'Sem Atendimento';
+    chip.classList.add('none');
+    numEl.textContent = '----';
+    svcEl.textContent = '';
+    if (gchEl) gchEl.textContent = '';
+    stopCountdown();
+    btnChamar.disabled    = false;
+    btnRepetir.disabled   = true;
+    btnIniciar.disabled   = true;
+    btnConcluir.disabled  = true;
+    btnAusente.disabled   = true;
+    btnEncaminhar.disabled = true;
+
+  } else if (state === 'calling') {
+    hero.classList.add('calling');
+    numEl.classList.add(currentTicket.preferencial ? 'preferencial' : 'calling');
+    chip.textContent = 'Chamando — aguardando cliente';
+    chip.classList.add('calling');
+    const displayName = (currentTicket.servico_nome || '')
+      .replace(/\s+GERAL\s*$/i, '').replace(/\s+PREFERENCIAL\s*$/i, '').trim()
+      + (currentTicket.preferencial ? ' · PREFERENCIAL' : '');
+    numEl.textContent = currentTicket.identificador;
+    svcEl.textContent = displayName;
+    if (gchEl) gchEl.textContent = `Guichê / Sala: ${currentTicket.guiche ?? '--'}`;
+    btnChamar.disabled    = true;
+    btnRepetir.disabled   = false;
+    btnIniciar.disabled   = false;
+    btnConcluir.disabled  = true;
+    btnAusente.disabled   = false;
+    btnEncaminhar.disabled = true;
+
+  } else if (state === 'active') {
+    hero.classList.add('active');
+    numEl.classList.add('active');
+    chip.textContent = 'Em Atendimento';
+    chip.classList.add('active');
+    btnChamar.disabled    = true;
+    btnRepetir.disabled   = true;
+    btnIniciar.disabled   = true;
+    btnConcluir.disabled  = false;
+    btnAusente.disabled   = true;
+    btnEncaminhar.disabled = false;
+  }
+    }
+
+    // Timer utility
+    function startTimer() {
+      stopTimer();
+      timerSeconds = 0;
+      updateTimerUI();
+      timerInterval = setInterval(() => {
+        timerSeconds++;
+        updateTimerUI();
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      document.getElementById('timer-box').textContent = '00:00:00';
+    }
+
+    function updateTimerUI() {
+      const h = String(Math.floor(timerSeconds / 3600)).padStart(2, '0');
+      const m = String(Math.floor((timerSeconds % 3600) / 60)).padStart(2, '0');
+      const s = String(timerSeconds % 60).padStart(2, '0');
+      document.getElementById('timer-box').textContent = `${h}:${m}:${s}`;
+    }
+
+    function logout() {
+      Auth.logout();
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme');
+      const next = current === 'light' ? null : 'light';
+      if (next) {
+        document.documentElement.setAttribute('data-theme', 'light');
+        localStorage.setItem('theme', 'light');
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+        localStorage.removeItem('theme');
+      }
+    }
+
+    // ── Pause / Resume ───────────────────────────────────────────────────
+    let _guichePausado = false;
+
+    function togglePausa() {
+      if (_guichePausado) {
+        retomar();
+      } else {
+        document.getElementById('pausa-modal').classList.add('open');
+        document.getElementById('pausa-modal').style.display = 'flex';
+      }
+    }
+
+    function closePausaModal() {
+      document.getElementById('pausa-modal').classList.remove('open');
+      document.getElementById('pausa-modal').style.display = 'none';
+    }
+
+    async function confirmarPausa() {
+      const motivo = document.querySelector('input[name="pausa-motivo"]:checked')?.value || 'Pausa';
+      // Guichê number lives in the sidebar input #guiche-id; for sala mode use sala-numero
+      const guicheTipo = localStorage.getItem('guiche_tipo') || 'guiche';
+      const guiche = guicheTipo === 'sala'
+        ? ('Sala ' + (document.getElementById('sala-numero').value || '1'))
+        : document.getElementById('guiche-id').value;
+      try {
+        const res = await Auth.apiFetch('/api/guiche/pausar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ guiche, motivo })
+        });
+        if (!res.ok) throw new Error('Erro ao pausar');
+        _guichePausado = true;
+        document.getElementById('btn-pausar-label').textContent = 'Retomar';
+        const btnPausar = document.getElementById('btn-pausar');
+        const iconPausar = btnPausar && btnPausar.querySelector('i');
+        if (iconPausar) iconPausar.className = 'fa-solid fa-play';
+        const ctaBtn = document.getElementById('btn-chamar');
+        if (ctaBtn) ctaBtn.disabled = true;
+        closePausaModal();
+        showToast('Guichê pausado — ' + motivo, 'success');
+      } catch (e) {
+        showToast('Erro ao pausar guichê.', 'error');
+      }
+    }
+
+    async function retomar() {
+      const guicheTipo = localStorage.getItem('guiche_tipo') || 'guiche';
+      const guiche = guicheTipo === 'sala'
+        ? ('Sala ' + (document.getElementById('sala-numero').value || '1'))
+        : document.getElementById('guiche-id').value;
+      try {
+        const res = await Auth.apiFetch('/api/guiche/retomar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ guiche })
+        });
+        if (!res.ok) throw new Error('Erro ao retomar');
+        _guichePausado = false;
+        document.getElementById('btn-pausar-label').textContent = 'Pausar';
+        const btnPausar = document.getElementById('btn-pausar');
+        const iconRetomar = btnPausar && btnPausar.querySelector('i');
+        if (iconRetomar) iconRetomar.className = 'fa-solid fa-pause';
+        const ctaBtn = document.getElementById('btn-chamar');
+        if (ctaBtn) ctaBtn.disabled = false;
+        showToast('Guichê retomado.', 'success');
+      } catch (e) {
+        showToast('Erro ao retomar guichê.', 'error');
+      }
+    }
+
+    // Toast Utility
+    function showToast(message, type = 'info') {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-message');
+      const toastIcon = document.getElementById('toast-icon');
+      const icons = { success: '✓', error: '✕', info: 'i' };
+      toastMsg.textContent = message;
+      toastIcon.textContent = icons[type] || 'i';
+      toast.className = 'toast show toast-' + type;
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.remove('show'), 3200);
+    }
+  </script>
+</body>
+</html>

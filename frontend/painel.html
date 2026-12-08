@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mafra Atende - Painel TV</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body {
+      background-color: var(--s1);
+      padding: 0;
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-container {
+      display: flex;
+      flex-grow: 1;
+      height: calc(100vh - 60px); /* Subtract marquee height */
+    }
+
+    /* Left Side: Video/TV Content */
+    .video-side {
+      flex: 1;
+      background: #000;
+      border-right: 1px solid var(--b1);
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .video-side iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    .no-video-placeholder {
+      color: var(--t3);
+      font-size: 1.25rem;
+      text-align: center;
+    }
+
+    /* Right Side: Called Ticket Information */
+    .ticket-side {
+      width: 50%;
+      display: flex;
+      flex-direction: column;
+      background: var(--s2);
+    }
+
+    /* Top: Current Called Ticket */
+    .current-call {
+      flex: 3;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      padding: 20px;
+      text-align: center;
+      position: relative;
+    }
+
+    .current-call .title {
+      font-size: 2rem;
+      color: var(--t2);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 20px;
+    }
+
+    .current-ticket {
+      font-size: 8rem;
+      font-weight: 800;
+      color: var(--accent-strong);
+      line-height: 1;
+      text-shadow: 0 0 50px rgba(211, 47, 47, 0.35);
+      margin-bottom: 10px;
+      transition: var(--transition-smooth);
+    }
+
+    .current-desk {
+      font-size: 4rem;
+      font-weight: 700;
+      color: var(--t1);
+    }
+
+    .current-desk span {
+      color: var(--t2);
+    }
+
+    .hero-obs {
+      font-size: 2rem;
+      color: var(--t2);
+      margin-top: 18px;
+      font-style: italic;
+      max-width: 90%;
+    }
+    .hero-empty {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Bottom: Previous Tickets List */
+    .history-calls {
+      flex: 2;
+      padding: 20px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .history-calls .title {
+      font-size: 1.25rem;
+      color: var(--t2);
+      margin-bottom: 15px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .history-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 15px;
+      flex-grow: 1;
+    }
+
+    .history-card {
+      background: var(--s3);
+      border: 1px solid var(--b1);
+      padding: 12px 20px;
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .history-ticket {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--t1);
+    }
+
+    .history-desk {
+      font-size: 1.25rem;
+      color: var(--t2);
+    }
+
+    .history-desk span {
+      font-weight: 700;
+      color: var(--accent-strong);
+    }
+
+    /* Bottom Marquee Scroller */
+    .marquee-footer {
+      height: 60px;
+      background: var(--s3);
+      border-top: 1px solid var(--b1);
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      font-family: var(--font-title);
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--t1);
+      position: relative;
+    }
+
+    .marquee-content {
+      display: inline-block;
+      white-space: nowrap;
+      padding-left: 100%;
+      animation: marquee 25s linear infinite;
+    }
+
+    @keyframes marquee {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-100%, 0, 0); }
+    }
+
+    /* Blink highlight on Call */
+    .flash-highlight {
+      animation: flashScreen 0.5s ease-in-out 3;
+    }
+
+    @keyframes flashScreen {
+      0%, 100% { background-color: initial; }
+      50% { background-color: rgba(211, 47, 47, 0.2); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .marquee-content { animation: none; padding-left: 20px; }
+      .flash-highlight { animation: none; }
+    }
+
+    /* ── Active guichê section ─────────────────────── */
+    .active-guiches-section {
+      flex: 3;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 16px 20px 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      overflow: hidden;
+    }
+    .section-title-sm {
+      font-size: 0.95rem;
+      color: var(--t2, #94a3b8);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+    .active-guiches-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      align-content: center;
+      flex: 1;
+    }
+    .guiche-card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      position: relative;
+      transition: transform 0.2s ease;
+    }
+    .guiche-card--paused {
+      opacity: 0.5;
+    }
+    .guiche-card--paused::after {
+      content: attr(data-motivo);
+      position: absolute;
+      top: 6px; right: 10px;
+      font-size: 0.6rem;
+      font-weight: 700;
+      color: #f59e0b;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .gc-ticket {
+      font-size: 3.5rem;
+      font-weight: 800;
+      color: var(--accent-strong, #ef5350);
+      line-height: 1;
+      font-family: var(--font-title, 'Outfit', sans-serif);
+    }
+    .gc-desk {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--t1, #f1f5f9);
+      margin-top: 6px;
+    }
+    .gc-service {
+      font-size: 0.68rem;
+      color: var(--t3, #475569);
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    /* Single card expands to hero size */
+    .active-guiches-grid:has(.guiche-card:only-child:not(.guiche-card--empty)) .gc-ticket {
+      font-size: 6rem;
+    }
+    .active-guiches-grid:has(.guiche-card:only-child:not(.guiche-card--empty)) .gc-desk {
+      font-size: 2rem;
+    }
+    /* Stats strip */
+    .stats-strip {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 8px 20px;
+      background: rgba(255,255,255,0.03);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .stat-item { text-align: center; }
+    .stat-val {
+      display: block;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--accent-strong, #ef5350);
+      font-family: var(--font-title, 'Outfit', sans-serif);
+    }
+    .stat-lbl {
+      display: block;
+      font-size: 0.62rem;
+      color: var(--t3, #475569);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    /* Card flash animation */
+    @keyframes cardFlash {
+      0%, 100% { background: rgba(255,255,255,0.05); }
+      50% { background: rgba(211, 47, 47, 0.25); }
+    }
+    .guiche-card.flash-highlight {
+      animation: cardFlash 0.5s ease-in-out 3;
+    }
+    .gc-obs {
+      font-size: 1rem;
+      color: var(--t2);
+      margin-top: 4px;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Main Panel Container -->
+  <div class="panel-container">
+    
+    <!-- Video Broadcast Area -->
+    <div class="video-side" id="video-area">
+      <div class="no-video-placeholder" id="video-placeholder">
+        <img src="logo.png" alt="Mafra Atende Logo" style="height: 120px; margin-bottom: 20px; opacity: 0.65;">
+        <p>Mafra Atende</p>
+        <p style="font-size: 1rem; margin-top: 10px; color: var(--t3);">Sua TV corporativa aparecerá aqui</p>
+      </div>
+    </div>
+
+    <!-- Ticket Management Side -->
+    <div class="ticket-side">
+      <!-- Última Chamada (destaque) -->
+      <div class="current-call" id="hero-call">
+        <div class="hero-empty" id="hero-empty">
+          <img src="logo.png" alt="Mafra Atende" style="height: 150px; opacity: 0.55;">
+        </div>
+        <div class="hero-content" id="hero-content" style="display: none;">
+          <div class="title" id="hero-service">--</div>
+          <div class="current-ticket" id="hero-senha">----</div>
+          <div class="current-desk" id="hero-desk">--</div>
+          <div class="hero-obs" id="hero-obs" style="display: none;"></div>
+        </div>
+      </div>
+
+      <!-- Stats Strip -->
+      <div class="stats-strip" id="stats-strip">
+        <div class="stat-item">
+          <span class="stat-val" id="stat-espera">--</span>
+          <span class="stat-lbl">Em fila</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-val" id="stat-atendidos">--</span>
+          <span class="stat-lbl">Atendidos hoje</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-val" id="stat-tempo">--</span>
+          <span class="stat-lbl">Espera média</span>
+        </div>
+      </div>
+
+      <!-- History of calls -->
+      <div class="history-calls">
+        <div class="title">Chamadas Anteriores</div>
+        <div class="history-grid" id="history-grid">
+          <div class="history-card">
+            <span class="history-ticket">----</span>
+            <span class="history-desk">Guichê <span>--</span></span>
+          </div>
+          <div class="history-card">
+            <span class="history-ticket">----</span>
+            <span class="history-desk">Guichê <span>--</span></span>
+          </div>
+          <div class="history-card">
+            <span class="history-ticket">----</span>
+            <span class="history-desk">Guichê <span>--</span></span>
+          </div>
+          <div class="history-card">
+            <span class="history-ticket">----</span>
+            <span class="history-desk">Guichê <span>--</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Foot-Scrolling Marquee Scroller -->
+  <div class="marquee-footer">
+    <div class="marquee-content" id="marquee-text">
+      Bem-vindo ao Mafra Atende! Aguarde a sua senha ser chamada.
+    </div>
+  </div>
+
+  <!-- Socket.io connection and logic -->
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="audio-sequence.js"></script>
+  <script src="audio-player.js"></script>
+  <script>
+    function escHtml(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+      ));
+    }
+    const socket = io();
+    let currentTicket = null;
+
+    // Preenche o destaque da última chamada. call: { identificador, guiche,
+    // servico_nome, servico_cor, observacao } ou null/sem identificador = vazio.
+    function renderHero(call) {
+      const empty = document.getElementById('hero-empty');
+      const content = document.getElementById('hero-content');
+      if (!call || !call.identificador) {
+        empty.style.display = '';
+        content.style.display = 'none';
+        return;
+      }
+      empty.style.display = 'none';
+      content.style.display = '';
+
+      document.getElementById('hero-service').textContent =
+        (call.servico_nome || '').replace(/\s+(GERAL|PREFERENCIAL)\s*$/i, '').trim();
+
+      const senhaEl = document.getElementById('hero-senha');
+      senhaEl.textContent = call.identificador;
+      senhaEl.style.color = call.servico_cor === 'vermelho' ? 'var(--accent)' : 'var(--accent-strong)';
+
+      document.getElementById('hero-desk').textContent = formatGuiche(call.guiche);
+
+      const obsEl = document.getElementById('hero-obs');
+      if (call.observacao) {
+        obsEl.textContent = call.observacao;
+        obsEl.style.display = '';
+      } else {
+        obsEl.textContent = '';
+        obsEl.style.display = 'none';
+      }
+    }
+
+    function updateStats(stats) {
+      const el = id => document.getElementById(id);
+      if (el('stat-espera'))    el('stat-espera').textContent    = stats.em_espera ?? '--';
+      if (el('stat-atendidos')) el('stat-atendidos').textContent = stats.atendidos_hoje ?? '--';
+      if (el('stat-tempo'))     el('stat-tempo').textContent     =
+        stats.tempo_medio_espera_s ? Math.round(stats.tempo_medio_espera_s / 60) + ' min' : '--';
+    }
+
+    // Load initial data
+    document.addEventListener("DOMContentLoaded", () => {
+      fetch('/api/senhas/ultimas')
+        .then(res => res.json())
+        .then(data => {
+          const arr = Array.isArray(data) ? data : [];
+          renderHero(arr[0] || null);     // última chamada (sem observação na carga)
+          updateUI(arr.slice(1, 5));
+        });
+
+      fetch('/api/config')
+        .then(res => res.json())
+        .then(config => {
+          updateConfig(config);
+        });
+
+      // Load stats
+      fetch('/api/stats/hoje')
+        .then(r => r.json())
+        .then(updateStats)
+        .catch(() => {});
+    });
+
+    // [M-5] Register on connect + every reconnect (not just once at script load)
+    socket.on('connect', () => socket.emit('registrar-painel'));
+
+    socket.on('chamar-senha', (ticket) => {
+      // Destaque da última chamada: vem direto do payload (tem observacao)
+      renderHero(ticket);
+
+      // Anúncio por áudio (payload tem sigla/numero/guiche/audio_sequencia)
+      triggerAlert(ticket);
+
+      // Histórico ("Chamadas Anteriores") usa a lista mais recente do backend
+      fetch('/api/senhas/ultimas')
+        .then(res => res.json())
+        .then(data => {
+          updateUI(Array.isArray(data) ? data.slice(1, 5) : []);
+        });
+    });
+
+    socket.on('stats-atualizadas', updateStats);
+
+    socket.on('config-atualizada', (config) => {
+      updateConfig(config);
+    });
+
+    function formatGuiche(val) {
+      if (!val && val !== 0) return '--';
+      return isNaN(parseInt(val)) ? String(val) : `Guichê ${val}`;
+    }
+
+    function updateUI(history) {
+      const grid = document.getElementById('history-grid');
+      grid.innerHTML = '';
+
+      for (let i = 0; i < 4; i++) {
+        const item = history[i];
+        const card = document.createElement('div');
+        card.className = 'history-card slide-in';
+        card.innerHTML = `
+          <span class="history-ticket" style="color: ${item ? (item.servico_cor === 'vermelho' ? 'var(--accent)' : 'var(--accent-strong)') : 'var(--t3)'}">
+            ${item ? item.identificador : '----'}
+          </span>
+          <span class="history-desk">${item ? formatGuiche(item.guiche) : '--'}</span>
+        `;
+        grid.appendChild(card);
+      }
+    }
+
+    function updateConfig(config) {
+      // Atualiza o template global de áudio ao vivo (se o evento o trouxer)
+      if (config && config.audio_sequencia) {
+        try {
+          const t = JSON.parse(config.audio_sequencia);
+          if (Array.isArray(t) && t.length) _defaultTokens = t;
+        } catch (e) { /* mantém o padrão */ }
+      }
+
+      if (config.letreiro) {
+        document.getElementById('marquee-text').textContent = config.letreiro;
+      }
+      
+      // Update YouTube player if configured
+      const videoArea = document.getElementById('video-area');
+      if (config.vlc_url) {
+        // Extract YouTube ID if it is a Youtube video
+        let ytId = getYoutubeId(config.vlc_url);
+        if (ytId) {
+          videoArea.innerHTML = `<iframe src="https://www.youtube.com/embed/${ytId}?autoplay=1&mute=1&loop=1&playlist=${ytId}" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+        } else {
+          // Fallback to simple HTML5 video player if direct link
+          videoArea.innerHTML = `<video src="${escHtml(config.vlc_url)}" autoplay loop muted controls style="width:100%;height:100%;object-fit:cover;"></video>`;
+        }
+      } else {
+        // Restore placeholder
+        videoArea.innerHTML = `
+          <div class="no-video-placeholder" id="video-placeholder">
+            <img src="logo.png" alt="Mafra Atende Logo" style="height: 120px; margin-bottom: 20px; opacity: 0.65;">
+            <p>Mafra Atende</p>
+            <p style="font-size: 1rem; margin-top: 10px; color: var(--t3);">Sua TV corporativa aparecerá aqui</p>
+          </div>
+        `;
+      }
+    }
+
+    function getYoutubeId(url) {
+      const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+      const match = url.match(regExp);
+      return (match && match[2].length === 11) ? match[2] : null;
+    }
+
+    // ===== Anúncio por WAV concatenado =====
+    let _defaultTokens = ['dingdong', '{sigla}', '{numero}', 'guiche', '{guiche}'];
+
+    fetch('/api/config')
+      .then(r => r.json())
+      .then(c => {
+        if (c && c.audio_sequencia) {
+          try {
+            const t = JSON.parse(c.audio_sequencia);
+            if (Array.isArray(t) && t.length) _defaultTokens = t;
+          } catch (e) { /* mantém o padrão */ }
+        }
+      })
+      .catch(() => { /* mantém o padrão */ });
+
+    // Desbloqueio de áudio no primeiro gesto (política de autoplay do navegador)
+    document.addEventListener('click', AudioPlayer.prime, { once: true });
+    document.addEventListener('keydown', AudioPlayer.prime, { once: true });
+
+    // ticket: payload do evento socket 'chamar-senha' — tem sigla, numero, guiche e audio_sequencia.
+    function triggerAlert(ticket) {
+      if (!ticket) return;
+
+      // 1. Flash do destaque da última chamada
+      const hero = document.getElementById('hero-call');
+      if (hero) {
+        hero.classList.remove('flash-highlight');
+        void hero.offsetWidth;            // reinicia a animação
+        hero.classList.add('flash-highlight');
+        setTimeout(() => hero.classList.remove('flash-highlight'), 1600);
+      }
+
+      // 2. Monta e toca a sequência de WAV (override do serviço sobre o padrão global)
+      let tokens = _defaultTokens;
+      if (ticket.audio_sequencia) {
+        try {
+          const t = JSON.parse(ticket.audio_sequencia);
+          if (Array.isArray(t) && t.length) tokens = t;
+        } catch (e) { /* usa o padrão global */ }
+      }
+      const files = AudioSequence.buildSequence(tokens, {
+        sigla: ticket.sigla,
+        numero: ticket.numero,
+        guiche: ticket.guiche
+      });
+      AudioPlayer.play(files);
+    }
+  </script>
+</body>
+</html>

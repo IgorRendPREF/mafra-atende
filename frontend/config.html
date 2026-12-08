@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mafra Atende - Configurações Gerais</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="/vendor/fa/css/all.min.css" id="fa-css"
+        onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css'">
+  <style>
+    /* ── Modal overlay (shared with dashboard) ── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.65); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 200; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s cubic-bezier(0.0,0.0,0.2,1);
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: auto; }
+    .modal-box {
+      width: 100%; max-width: 420px;
+      background: var(--s2); border: 1px solid var(--b2); border-radius: 14px;
+      padding: 28px;
+      transform: scale(0.94) translateY(8px);
+      transition: transform 0.2s cubic-bezier(0.0,0.0,0.2,1);
+    }
+    .modal-overlay.open .modal-box { transform: scale(1) translateY(0); }
+    .modal-title {
+      font-family: var(--font-title); font-size: 1.15rem; font-weight: 700;
+      color: var(--t1); margin-bottom: 20px;
+    }
+    .modal-actions { display: flex; gap: 10px; margin-top: 24px; }
+    .icon-btn {
+      background: none; border: none; color: var(--t2); cursor: pointer;
+      padding: 6px; border-radius: 6px; display: inline-flex; align-items: center;
+      justify-content: center; transition: color 0.15s, background 0.15s;
+    }
+    .icon-btn:hover { color: var(--t1); background: var(--s4); }
+
+    /* ── Atendimentos management ── */
+    .atd-section { margin-top: 30px; }
+    .atd-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .atd-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 14px;
+    }
+    .atd-card {
+      background: var(--s3); border: 1px solid var(--b2); border-radius: 12px;
+      padding: 16px 14px 12px; display: flex; flex-direction: column;
+      align-items: center; gap: 8px; text-align: center; position: relative;
+    }
+    .atd-card-icon {
+      width: 56px; height: 56px; border-radius: 12px;
+      background: var(--accent-muted); display: flex; align-items: center;
+      justify-content: center; font-size: 1.6rem; color: var(--accent);
+      flex-shrink: 0;
+    }
+    .atd-card-name {
+      font-size: 0.82rem; font-weight: 700; color: var(--t1);
+      text-transform: uppercase; letter-spacing: 0.03em;
+      line-height: 1.2; word-break: break-word;
+    }
+    .atd-card-sigla {
+      font-size: 0.72rem; color: var(--t3); font-family: monospace;
+      background: var(--s4); border-radius: 4px; padding: 2px 6px;
+    }
+    .atd-card-actions {
+      display: flex; gap: 6px; margin-top: 4px;
+    }
+    .atd-card-actions .btn {
+      padding: 5px 10px; font-size: 0.72rem; box-shadow: none;
+      border-radius: 6px; height: auto;
+    }
+
+    /* Icon picker */
+    .icon-picker-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+      gap: 6px;
+      max-height: 280px;
+      overflow-y: auto;
+      padding: 4px;
+    }
+    .icon-option {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; padding: 8px 4px; border-radius: 8px; border: 1px solid var(--b1);
+      cursor: pointer; transition: background 0.15s, border-color 0.15s;
+      font-size: 1.4rem; color: var(--t2); background: var(--s4);
+    }
+    .icon-option:hover { background: var(--s3); border-color: var(--b3); color: var(--t1); }
+    .icon-option.selected {
+      background: var(--accent-muted); border-color: var(--accent);
+      color: var(--accent);
+    }
+    .icon-option span {
+      font-size: 0.58rem; color: var(--t3); font-family: monospace; text-align: center;
+      line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      max-width: 58px;
+    }
+    .icon-picker-label {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .icon-selected-preview {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.8rem; color: var(--t2);
+    }
+    .icon-selected-preview i { font-size: 1.2rem; color: var(--accent); }
+
+    .config-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--b1); margin: 0 0 24px; flex-wrap: wrap; }
+    .config-tab { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; background: transparent; border: 1px solid transparent; border-bottom: none; border-radius: 10px 10px 0 0; color: var(--t2); font-size: 0.92rem; cursor: pointer; }
+    .config-tab:hover { color: var(--t1); background: var(--s2); }
+    .config-tab.active { color: var(--t1); background: var(--s1); border-color: var(--b1); box-shadow: 0 -2px 0 var(--accent-strong) inset; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .test-connection-btn {
+      background: linear-gradient(135deg, var(--accent-purple), #546e7a);
+      color: #fff;
+      margin-top: 10px;
+      box-shadow: 0 4px 15px rgba(144, 164, 174, 0.25);
+    }
+
+    .test-connection-btn:hover {
+      box-shadow: 0 6px 20px rgba(144, 164, 174, 0.4);
+    }
+
+    .test-feedback {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      padding: 10px 14px;
+      border-radius: 8px;
+      display: none;
+    }
+    .test-success {
+      background: rgba(46, 125, 50, 0.15);
+      color: #81c784;
+      border: 1px solid rgba(46, 125, 50, 0.3);
+    }
+    .test-error {
+      background: rgba(198, 40, 40, 0.15);
+      color: #e57373;
+      border: 1px solid rgba(198, 40, 40, 0.3);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <nav class="navbar">
+    <div class="logo" style="display: flex; align-items: center; gap: 10px;">
+      <img src="logo.png" alt="Mafra Atende Logo" style="height: 45px; width: auto; object-fit: contain;">
+      <span>Mafra Atende</span>
+    </div>
+    <div class="nav-links" style="align-items: center;">
+      <a href="index.html" class="nav-link">Portal</a>
+      <a href="painel.html" class="nav-link" target="_blank">Painel TV</a>
+      <a href="totem.html" class="nav-link" target="_blank">Totem</a>
+      <a href="dashboard.html" class="nav-link">Console Guichê</a>
+      <a href="relatorios.html" class="nav-link">Relatórios</a>
+      <a href="config.html" class="nav-link active">Configuração</a>
+      <span id="admin-badge" class="btn btn-secondary" style="padding: 6px 16px; cursor: default;">Admin</span>
+      <button onclick="logout()" class="btn btn-danger" style="padding: 6px 16px; width: auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px;">
+        <i class="fa-solid fa-right-from-bracket"></i> Sair
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Container -->
+  <div class="container" style="max-width: 1200px; margin: 0 auto; padding: 0 20px 60px 20px;">
+    
+    <header style="margin-top: 30px; margin-bottom: 30px;" class="slide-in">
+      <h2>Configurações do Sistema</h2>
+      <p style="color: var(--t2);">Gerencie as conexões do Active Directory e os parâmetros visuais da TV de chamada.</p>
+    </header>
+
+    <nav class="config-tabs" role="tablist" aria-label="Seções de configuração">
+      <button type="button" class="config-tab active" data-tab="tv" role="tab"><i class="fa-solid fa-tv"></i> TV</button>
+      <button type="button" class="config-tab" data-tab="ad" role="tab"><i class="fa-solid fa-network-wired"></i> Active Directory</button>
+      <button type="button" class="config-tab" data-tab="servicos" role="tab"><i class="fa-solid fa-ticket"></i> Serviços e atendimentos</button>
+    </nav>
+
+    <!-- ===== Aba TV ===== -->
+    <div class="tab-panel active" id="tab-tv">
+      <div class="glass-panel">
+        <h3 style="font-size: 1.5rem; margin-bottom: 25px; border-bottom: 1px solid var(--b1); padding-bottom: 15px;">Configurações da TV</h3>
+        <form id="tv-form" class="config-list">
+          <div class="input-group">
+            <label class="input-label" for="letreiro-txt">Mensagem do Letreiro (Marquee)</label>
+            <textarea class="input-control" id="letreiro-txt" rows="2" required placeholder="Digite a mensagem que rola no rodapé da TV..."></textarea>
+          </div>
+          <div class="input-group" style="margin-bottom: 25px;">
+            <label class="input-label" for="tv-url">Link de Vídeo da TV (YouTube ou URL Direta)</label>
+            <input class="input-control" type="url" id="tv-url" placeholder="https://www.youtube.com/watch?v=...">
+            <span style="font-size: 0.72rem; color: var(--t3); display: block; margin-top: 5px;">Cole o link de um vídeo do YouTube para passar no painel de senhas.</span>
+          </div>
+          <div class="input-group" style="margin-bottom: 25px;">
+            <label class="input-label">Sequência de áudio padrão (global)</label>
+            <p style="font-size: 0.72rem; color: var(--t3); margin: 0 0 8px;">
+              Usada por todos os serviços que não tenham uma sequência própria.
+            </p>
+            <div id="seq-rows-global" class="seq-editor"></div>
+            <div style="display:flex; gap:8px; margin-top:8px;">
+              <button type="button" class="btn btn-secondary" onclick="seqAddRow('global')"><i class="fa-solid fa-plus"></i> Adicionar</button>
+              <button type="button" class="btn btn-secondary" onclick="seqTest('global')"><i class="fa-solid fa-play"></i> Testar</button>
+            </div>
+          </div>
+          <button type="submit" class="btn" style="width: 100%; justify-content: center; margin-top: 10px; height: 50px; font-weight: 700;">
+            <i class="fa-solid fa-floppy-disk"></i> Salvar TV
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ===== Aba Active Directory ===== -->
+    <div class="tab-panel" id="tab-ad">
+      <div class="glass-panel">
+        <h3 style="font-size: 1.5rem; margin-bottom: 25px; border-bottom: 1px solid var(--b1); padding-bottom: 15px;">Integração Active Directory</h3>
+        <form id="ad-form" class="config-list">
+          <div class="input-group">
+            <label class="input-label" for="ad-enabled">Ativar Autenticação AD / LDAP</label>
+            <select class="input-control" id="ad-enabled" onchange="toggleADFields()">
+              <option value="0">Não (Autenticação Local)</option>
+              <option value="1">Sim (Autenticação AD)</option>
+            </select>
+          </div>
+          <div id="ad-fields-container">
+            <div class="input-group">
+              <label class="input-label" for="ad-url">Servidor LDAP (Ex: ldap://192.168.1.10:389)</label>
+              <input class="input-control" type="text" id="ad-url" placeholder="ldap://192.168.1.10">
+            </div>
+            <div class="input-group">
+              <label class="input-label" for="ad-domain">Domínio AD (Ex: mafra.sc.gov.br)</label>
+              <input class="input-control" type="text" id="ad-domain" placeholder="mafra.sc.gov.br">
+            </div>
+            <div class="input-group">
+              <label class="input-label" for="ad-base-dn">DN Base (Ex: dc=mafra,dc=sc,dc=gov,dc=br)</label>
+              <input class="input-control" type="text" id="ad-base-dn" placeholder="dc=mafra,dc=sc,dc=gov,dc=br">
+            </div>
+            <div class="input-group">
+              <label class="input-label" for="ad-service-user">Usuário de Serviço (Consulta AD/SSO)</label>
+              <input class="input-control" type="text" id="ad-service-user" placeholder="Ex: srv_mafra_atende ou sso@mafra.sc.gov.br">
+            </div>
+            <div class="input-group" style="margin-bottom: 15px;">
+              <label class="input-label" for="ad-service-password">Senha de Serviço (em branco mantém a atual)</label>
+              <input class="input-control" type="password" id="ad-service-password" placeholder="••••••••">
+            </div>
+            <button type="button" onclick="testConnection()" class="btn test-connection-btn" style="width: 100%; justify-content: center; height: 45px;">
+              <i class="fa-solid fa-plug-circle-bolt"></i> Testar Conexão com AD
+            </button>
+            <div id="test-feedback-box" class="test-feedback"></div>
+          </div>
+          <button type="submit" class="btn" style="width: 100%; justify-content: center; margin-top: 30px; height: 50px; font-weight: 700;">
+            <i class="fa-solid fa-floppy-disk"></i> Salvar Active Directory
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ===== Aba Serviços e Atendimentos ===== -->
+    <div class="tab-panel" id="tab-servicos">
+
+      <div class="glass-panel slide-in" style="animation-delay: 0.2s; height: fit-content;">
+        <h3 style="font-size: 1.5rem; margin-bottom: 25px; border-bottom: 1px solid var(--b1); padding-bottom: 15px;">
+          Correlação de OU do AD
+        </h3>
+        <p style="font-size: 0.82rem; color: var(--t2); margin-bottom: 20px;">
+          Associe uma Unidade Organizacional (OU) do Active Directory a um Serviço. Operadores nessa OU visualizarão apenas as filas vinculadas no console.
+        </p>
+
+        <form id="ou-mapping-form" class="config-list" style="margin-bottom: 25px;">
+
+          <div class="input-group">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <label class="input-label" style="margin-bottom: 0;">Unidade Organizacional (OU)</label>
+              <div style="display: flex; align-items: center; gap: 5px;">
+                <input type="checkbox" id="toggle-manual-ou" onchange="toggleManualOuField()" style="width: 14px; height: 14px; cursor: pointer; accent-color: var(--accent);">
+                <label for="toggle-manual-ou" style="font-size: 0.75rem; color: var(--t3); cursor: pointer; font-weight: 500;">Digitar Manualmente</label>
+              </div>
+            </div>
+
+            <!-- OU Select Dropdown (fetched dynamically from AD) -->
+            <div id="ou-select-wrapper">
+              <select class="input-control" id="mapping-ou-select">
+                <option value="">-- Carregando OUs do AD... --</option>
+              </select>
+            </div>
+
+            <!-- OU Text Input (fallback) -->
+            <div id="ou-text-wrapper" style="display: none;">
+              <input class="input-control" type="text" id="mapping-ou-text" placeholder="Digite o nome exato da OU (ex: tributacao)">
+            </div>
+          </div>
+
+          <div class="input-group" style="margin-bottom: 20px;">
+            <label class="input-label" for="mapping-atendimento">Serviço Correspondente</label>
+            <select class="input-control" id="mapping-atendimento" required>
+              <option value="">-- Selecione o Serviço --</option>
+            </select>
+          </div>
+
+          <button type="submit" class="btn" style="width: 100%; justify-content: center; background: linear-gradient(135deg, var(--accent-green), #047857); height: 45px;">
+            <i class="fa-solid fa-link"></i> Adicionar Correlação
+          </button>
+        </form>
+
+        <div style="margin-top: 25px; border-top: 1px solid var(--b1); padding-top: 20px;">
+          <h4 style="margin-bottom: 12px; font-size: 0.9rem; color: var(--t3); text-transform: uppercase;">Mapeamentos Ativos</h4>
+          <div style="max-height: 300px; overflow-y: auto; padding-right: 5px;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: left;">
+              <thead>
+                <tr style="border-bottom: 1px solid var(--b1); color: var(--t3);">
+                  <th style="padding: 8px 5px;">OU do AD</th>
+                  <th style="padding: 8px 5px;">Serviço</th>
+                  <th style="padding: 8px 5px; text-align: right;">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="ou-mappings-table-body">
+                <!-- Loaded dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Atendimentos Management -->
+      <section class="glass-panel slide-in atd-section" style="animation-delay: 0.3s;">
+        <div class="atd-header">
+          <div>
+            <h3 style="font-size: 1.5rem; margin: 0 0 4px;">Serviços / Atendimentos</h3>
+            <p style="font-size: 0.82rem; color: var(--t2); margin: 0;">Cadastre os serviços e defina o ícone exibido no totem.</p>
+          </div>
+          <button class="btn" onclick="openAtdModal(null)" style="height: 40px; white-space: nowrap;">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i> Novo Serviço
+          </button>
+        </div>
+        <div class="atd-grid" id="atd-grid">
+          <div style="color: var(--t3); font-size: 0.85rem; padding: 20px; text-align: center; grid-column: 1/-1;">
+            Carregando serviços...
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+  </div>
+
+  <!-- Atendimento Add/Edit Modal -->
+  <div id="atd-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="atd-modal-title">
+    <div class="modal-box" style="max-width: 560px; max-height: 90vh; overflow-y: auto;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;">
+        <div id="atd-modal-title" class="modal-title" style="margin: 0;">Serviço</div>
+        <button onclick="closeAtdModal()" class="icon-btn" aria-label="Fechar" style="flex-shrink: 0;">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label" for="atd-nome">Nome do Serviço</label>
+        <input class="input-control" type="text" id="atd-nome" placeholder="Ex: DÍVIDA ATIVA" maxlength="80" required>
+        <span style="font-size: 0.72rem; color: var(--t3); display: block; margin-top: 4px;">
+          As variantes GERAL e PREFERENCIAL serão criadas automaticamente no totem.
+        </span>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="input-group" style="margin-bottom: 0;">
+          <label class="input-label" for="atd-sigla-geral">Sigla Geral</label>
+          <input class="input-control" type="text" id="atd-sigla-geral" placeholder="TG" maxlength="6" style="text-transform: uppercase;">
+        </div>
+        <div class="input-group" style="margin-bottom: 0;">
+          <label class="input-label" for="atd-sigla-pref">Sigla Preferencial</label>
+          <input class="input-control" type="text" id="atd-sigla-pref" placeholder="TP" maxlength="6" style="text-transform: uppercase;">
+        </div>
+        <div class="input-group" style="margin-bottom: 0;">
+          <label class="input-label" for="atd-num-ini">Nº Inicial</label>
+          <input class="input-control" type="number" id="atd-num-ini" value="1" min="1">
+        </div>
+        <div class="input-group" style="margin-bottom: 0;">
+          <label class="input-label" for="atd-num-max">Nº Máximo</label>
+          <input class="input-control" type="number" id="atd-num-max" value="999" min="1">
+        </div>
+      </div>
+
+      <div class="input-group" style="margin-top: 16px;">
+        <div class="icon-picker-label">
+          <label class="input-label" style="margin: 0;">Ícone do Botão no Totem</label>
+          <div class="icon-selected-preview">
+            <i id="atd-icon-preview" class="fa-solid fa-ticket"></i>
+            <span id="atd-icon-name-preview">fa-solid fa-ticket</span>
+          </div>
+        </div>
+        <div class="icon-picker-grid" id="icon-picker-grid" role="radiogroup" aria-label="Escolha um ícone">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <div class="input-group" style="margin-top: 16px;">
+        <label class="input-label">Sequência de áudio da chamada</label>
+        <p style="font-size: 0.72rem; color: var(--t3); margin: 0 0 8px;">
+          Deixe vazio para usar o padrão global. Use os marcadores
+          <code>{sigla}</code>, <code>{numero}</code>, <code>{guiche}</code> ou escolha um áudio fixo.
+        </p>
+        <div id="seq-rows-atd" class="seq-editor"></div>
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <button type="button" class="btn btn-secondary" onclick="seqAddRow('atd')"><i class="fa-solid fa-plus"></i> Adicionar</button>
+          <button type="button" class="btn btn-secondary" onclick="seqTest('atd')"><i class="fa-solid fa-play"></i> Testar</button>
+        </div>
+      </div>
+
+      <input type="hidden" id="atd-id">
+      <input type="hidden" id="atd-id-pref">
+      <input type="hidden" id="atd-icone" value="fa-solid fa-ticket">
+
+      <div class="modal-actions" style="margin-top: 20px;">
+        <button onclick="closeAtdModal()" class="btn btn-secondary" style="flex: 1; justify-content: center;">Cancelar</button>
+        <button onclick="saveServico()" class="btn" style="flex: 1; justify-content: center;">
+          <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Salvar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Toast -->
+  <div id="toast" class="toast">
+    <span id="toast-icon">ℹ️</span>
+    <span id="toast-message">Mensagem</span>
+  </div>
+
+  <script src="auth.js"></script>
+  <script src="audio-sequence.js"></script>
+  <script src="audio-player.js"></script>
+  <script>
+    function escHtml(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+      ));
+    }
+    let currentUser = null;
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      currentUser = await Auth.requireSession('administrador');
+      if (!currentUser) return;
+
+      document.getElementById('admin-badge').textContent = currentUser.nome;
+
+      loadConfig();
+      loadMappingData();
+      loadAtendimentosGrid();
+      buildIconPicker();
+      initConfigTabs();
+    });
+
+    // ESC closes atd modal
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeAtdModal();
+    });
+
+    function initConfigTabs() {
+      const tabs = document.querySelectorAll('.config-tab');
+      const panels = document.querySelectorAll('.tab-panel');
+      function activate(name) {
+        const valid = ['tv', 'ad', 'servicos'].includes(name) ? name : 'tv';
+        tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === valid));
+        panels.forEach(p => p.classList.toggle('active', p.id === 'tab-' + valid));
+        if (location.hash !== '#' + valid) history.replaceState(null, '', '#' + valid);
+      }
+      tabs.forEach(t => t.addEventListener('click', () => activate(t.dataset.tab)));
+      window.addEventListener('hashchange', () => activate(location.hash.replace('#', '')));
+      activate(location.hash.replace('#', '') || 'tv');
+    }
+
+    function toggleADFields() {
+      const enabled = document.getElementById('ad-enabled').value === '1';
+      const container = document.getElementById('ad-fields-container');
+      if (enabled) {
+        container.style.display = 'block';
+      } else {
+        container.style.display = 'none';
+      }
+    }
+
+    function toggleManualOuField() {
+      const manual = document.getElementById('toggle-manual-ou').checked;
+      const selectWrapper = document.getElementById('ou-select-wrapper');
+      const textWrapper = document.getElementById('ou-text-wrapper');
+      
+      if (manual) {
+        selectWrapper.style.display = 'none';
+        textWrapper.style.display = 'block';
+        document.getElementById('mapping-ou-text').required = true;
+      } else {
+        selectWrapper.style.display = 'block';
+        textWrapper.style.display = 'none';
+        document.getElementById('mapping-ou-text').required = false;
+      }
+    }
+
+    async function loadConfig() {
+      try {
+        const response = await Auth.apiFetch('/api/config');
+        const config = await response.json();
+        
+        if (config.letreiro) {
+          document.getElementById('letreiro-txt').value = config.letreiro;
+        }
+        if (config.vlc_url) {
+          document.getElementById('tv-url').value = config.vlc_url;
+        }
+
+        // Sequência de áudio padrão (global)
+        await loadAudioOptions();
+        let g = ['dingdong', '{sigla}', '{numero}', 'guiche', '{guiche}'];
+        if (config.audio_sequencia) {
+          try { const t = JSON.parse(config.audio_sequencia); if (Array.isArray(t) && t.length) g = t; } catch (e) {}
+        }
+        _seqState.global = g;
+        seqRender('global');
+
+        if (config.ad_enabled !== undefined) {
+          document.getElementById('ad-enabled').value = config.ad_enabled;
+        }
+        if (config.ad_ldap_url) {
+          document.getElementById('ad-url').value = config.ad_ldap_url;
+        }
+        if (config.ad_domain) {
+          document.getElementById('ad-domain').value = config.ad_domain;
+        }
+        if (config.ad_base_dn) {
+          document.getElementById('ad-base-dn').value = config.ad_base_dn;
+        }
+        if (config.ad_service_user) {
+          document.getElementById('ad-service-user').value = config.ad_service_user;
+        }
+        document.getElementById('ad-service-password').placeholder = '••••••••';
+        document.getElementById('ad-service-password').value = '';
+
+        toggleADFields();
+        loadAdOus();
+      } catch (err) {
+        showToast('Erro ao carregar configurações.', 'error');
+      }
+    }
+
+    async function postConfig(payload, okMsg) {
+      try {
+        const response = await Auth.apiFetch('/api/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json();
+        if (data.success) { showToast(okMsg, 'success'); return true; }
+        showToast('Erro ao salvar configurações.', 'error');
+      } catch (err) {
+        showToast('Erro na conexão.', 'error');
+      }
+      return false;
+    }
+
+    async function saveTV(e) {
+      e.preventDefault();
+      await postConfig({
+        letreiro: document.getElementById('letreiro-txt').value,
+        vlc_url: document.getElementById('tv-url').value,
+        audio_sequencia: JSON.stringify(_seqState.global)
+      }, 'Configurações da TV salvas!');
+    }
+
+    async function saveAD(e) {
+      e.preventDefault();
+      const payload = {
+        ad_enabled: document.getElementById('ad-enabled').value,
+        ad_ldap_url: document.getElementById('ad-url').value,
+        ad_domain: document.getElementById('ad-domain').value,
+        ad_base_dn: document.getElementById('ad-base-dn').value,
+        ad_service_user: document.getElementById('ad-service-user').value
+      };
+      const pw = document.getElementById('ad-service-password').value;
+      if (pw.trim()) payload.ad_service_password = pw; // só envia se digitou (não apaga a atual)
+      const ok = await postConfig(payload, 'Active Directory salvo!');
+      if (ok) loadAdOus(); // recarrega OUs se a config do AD mudou
+    }
+
+    document.getElementById('tv-form').addEventListener('submit', saveTV);
+    document.getElementById('ad-form').addEventListener('submit', saveAD);
+
+    async function testConnection() {
+      const ad_ldap_url = document.getElementById('ad-url').value.trim();
+      const ad_domain = document.getElementById('ad-domain').value.trim();
+      const ad_base_dn = document.getElementById('ad-base-dn').value.trim();
+      const ad_service_user = document.getElementById('ad-service-user').value.trim();
+      const ad_service_password = document.getElementById('ad-service-password').value.trim();
+
+      const feedback = document.getElementById('test-feedback-box');
+      feedback.style.display = 'block';
+      feedback.className = 'test-feedback';
+      feedback.textContent = 'Testando conectividade com o AD...';
+
+      try {
+        const response = await Auth.apiFetch('/api/ad/test-connection', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ad_ldap_url, ad_domain, ad_base_dn, ad_service_user, ad_service_password
+          })
+        });
+        const data = await response.json();
+        if (data.success) {
+          feedback.classList.add('test-success');
+          feedback.innerHTML = `<i class="fa-solid fa-circle-check"></i> ${escHtml(data.message)}`;
+          showToast('Conectado ao AD com sucesso!', 'success');
+        } else {
+          feedback.classList.add('test-error');
+          feedback.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> ${escHtml(data.error)}`;
+          showToast('Falha na conexão com o AD.', 'error');
+        }
+      } catch (err) {
+        feedback.classList.add('test-error');
+        feedback.textContent = 'Erro ao realizar a requisição de teste: ' + err.message;
+        showToast('Erro de conexão.', 'error');
+      }
+    }
+
+    async function loadAdOus() {
+      const select = document.getElementById('mapping-ou-select');
+      const adEnabled = document.getElementById('ad-enabled').value === '1';
+      
+      if (!adEnabled) {
+        select.innerHTML = '<option value="">-- Ative o AD para listar OUs --</option>';
+        return;
+      }
+
+      select.innerHTML = '<option value="">-- Carregando OUs do AD... --</option>';
+
+      try {
+        const response = await Auth.apiFetch('/api/ad/ous');
+        const ous = await response.json();
+        
+        select.innerHTML = '';
+        if (ous.length === 0) {
+          select.innerHTML = '<option value="">-- Nenhuma OU encontrada ou AD inacessível --</option>';
+          // Automatically check manual checkbox if no OUs are fetched
+          document.getElementById('toggle-manual-ou').checked = true;
+          toggleManualOuField();
+        } else {
+          const defaultOpt = document.createElement('option');
+          defaultOpt.value = '';
+          defaultOpt.textContent = '-- Selecione a OU do AD --';
+          select.appendChild(defaultOpt);
+
+          ous.forEach(ou => {
+            const opt = document.createElement('option');
+            opt.value = ou;
+            opt.textContent = ou;
+            select.appendChild(opt);
+          });
+        }
+      } catch (err) {
+        select.innerHTML = '<option value="">-- Erro ao carregar OUs --</option>';
+        console.error(err);
+      }
+    }
+
+    async function loadMappingData() {
+      try {
+        // Load GROUPED services (no GERAL/PREFERENCIAL duplicates) for the dropdown
+        const resAtd = await Auth.apiFetch('/api/atendimentos/agrupados');
+        const services = await resAtd.json();
+        
+        const select = document.getElementById('mapping-atendimento');
+        select.innerHTML = '<option value="">-- Selecione o Serviço --</option>';
+        services.forEach(s => {
+          const opt = document.createElement('option');
+          // Use canonical (GERAL) ID — backend will auto-insert both variants
+          opt.value = s.id;
+          opt.textContent = s.nome;
+          select.appendChild(opt);
+        });
+
+        // Load active mappings (already deduplicated server-side)
+        const resMap = await Auth.apiFetch('/api/ad-ou-atendimentos');
+        const mappings = await resMap.json();
+        const tbody = document.getElementById('ou-mappings-table-body');
+        tbody.innerHTML = '';
+        
+        if (mappings.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; padding: 15px; color: var(--t3);">Nenhum mapeamento ativo.</td></tr>';
+        } else {
+          mappings.forEach(m => {
+            const tr = document.createElement('tr');
+            tr.style.borderBottom = '1px solid rgba(255,255,255,0.04)';
+            tr.innerHTML = `
+              <td style="padding: 10px 5px; font-weight: 600;">${m.ad_ou}</td>
+              <td style="padding: 10px 5px; color: var(--t2);">${m.servico_nome}</td>
+              <td style="padding: 10px 5px; text-align: right;">
+                <button onclick="deleteMapping(${m.id})" class="btn btn-danger" style="padding: 4px 8px; font-size: 0.75rem; box-shadow: none;">Excluir</button>
+              </td>
+            `;
+            tbody.appendChild(tr);
+          });
+        }
+      } catch (err) {
+        console.error('Erro ao carregar dados de mapeamento:', err);
+      }
+    }
+
+    // Add mapping
+    document.getElementById('ou-mapping-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const manual = document.getElementById('toggle-manual-ou').checked;
+      let ad_ou = '';
+      
+      if (manual) {
+        ad_ou = document.getElementById('mapping-ou-text').value.trim();
+      } else {
+        ad_ou = document.getElementById('mapping-ou-select').value;
+      }
+
+      if (!ad_ou) {
+        showToast('Por favor, selecione ou digite uma OU.', 'error');
+        return;
+      }
+
+      const codigo_atendimento = document.getElementById('mapping-atendimento').value;
+
+      try {
+        const response = await Auth.apiFetch('/api/ad-ou-atendimentos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ad_ou, codigo_atendimento })
+        });
+        const data = await response.json();
+        if (data.success) {
+          showToast('Mapeamento adicionado com sucesso!', 'success');
+          if (manual) {
+            document.getElementById('mapping-ou-text').value = '';
+          } else {
+            document.getElementById('mapping-ou-select').value = '';
+          }
+          loadMappingData();
+        } else {
+          showToast('Erro ao adicionar mapeamento.', 'error');
+        }
+      } catch (err) {
+        showToast('Erro ao conectar ao servidor.', 'error');
+      }
+    });
+
+    // Delete mapping
+    async function deleteMapping(id) {
+      if (!confirm('Deseja realmente excluir este mapeamento?')) return;
+      try {
+        const response = await Auth.apiFetch(`/api/ad-ou-atendimentos/${id}`, {
+          method: 'DELETE'
+        });
+        const data = await response.json();
+        if (data.success) {
+          showToast('Mapeamento removido!', 'success');
+          loadMappingData();
+        } else {
+          showToast('Erro ao remover mapeamento.', 'error');
+        }
+      } catch (err) {
+        showToast('Erro na conexão.', 'error');
+      }
+    }
+
+    // Logout function
+    function logout() {
+      Auth.logout();
+    }
+
+    // ── Atendimentos management ─────────────────────────────────
+
+    const ICON_CATALOG = [
+      { cls: 'fa-solid fa-coins',              label: 'Tributação' },
+      { cls: 'fa-regular fa-folder-open',      label: 'Protocolo' },
+      { cls: 'fa-solid fa-cross',              label: 'Cemitério' },
+      { cls: 'fa-solid fa-car',                label: 'Trânsito' },
+      { cls: 'fa-solid fa-file-invoice-dollar',label: 'Dívida Ativa' },
+      { cls: 'fa-solid fa-barcode',            label: 'IPTU/Carnê' },
+      { cls: 'fa-solid fa-helmet-safety',      label: 'Obras' },
+      { cls: 'fa-solid fa-ruler-combined',     label: 'Engenharia' },
+      { cls: 'fa-regular fa-comments',         label: 'Ouvidoria' },
+      { cls: 'fa-solid fa-users',              label: 'Geral' },
+      { cls: 'fa-solid fa-star',               label: 'Prioritário' },
+      { cls: 'fa-solid fa-house',              label: 'Habitação' },
+      { cls: 'fa-solid fa-tree',               label: 'Meio Amb.' },
+      { cls: 'fa-solid fa-graduation-cap',     label: 'Educação' },
+      { cls: 'fa-solid fa-heart-pulse',        label: 'Saúde' },
+      { cls: 'fa-solid fa-gavel',              label: 'Jurídico' },
+      { cls: 'fa-solid fa-building',           label: 'Administração' },
+      { cls: 'fa-solid fa-id-card',            label: 'Cadastro' },
+      { cls: 'fa-solid fa-truck',              label: 'Licitações' },
+      { cls: 'fa-solid fa-wrench',             label: 'Manutenção' },
+      { cls: 'fa-solid fa-file-contract',      label: 'Contratos' },
+      { cls: 'fa-solid fa-hand-holding-dollar',label: 'Financeiro' },
+      { cls: 'fa-solid fa-map-location-dot',   label: 'Urbanismo' },
+      { cls: 'fa-solid fa-seedling',           label: 'Agricultura' },
+      { cls: 'fa-solid fa-briefcase',          label: 'Trabalho' },
+      { cls: 'fa-solid fa-scale-balanced',     label: 'Justiça' },
+      { cls: 'fa-solid fa-fire-extinguisher',  label: 'Defesa Civil' },
+      { cls: 'fa-solid fa-landmark',           label: 'Prefeitura' },
+      { cls: 'fa-solid fa-ticket',             label: 'Genérico' },
+      { cls: 'fa-solid fa-circle-info',        label: 'Informação' },
+      { cls: 'fa-solid fa-key',                label: 'Licença' },
+      { cls: 'fa-solid fa-shield',             label: 'Segurança' },
+      { cls: 'fa-solid fa-water',              label: 'Saneamento' },
+      { cls: 'fa-solid fa-bolt',               label: 'Energia' },
+      { cls: 'fa-solid fa-wifi',               label: 'Digital' },
+      { cls: 'fa-solid fa-baby',               label: 'Social' },
+      { cls: 'fa-solid fa-user-tie',           label: 'Funcionário' },
+      { cls: 'fa-solid fa-envelope',           label: 'Correspondência' },
+      { cls: 'fa-solid fa-print',              label: 'Impressão' },
+      { cls: 'fa-solid fa-phone',              label: 'Telefone' },
+    ];
+
+    function buildIconPicker() {
+      const grid = document.getElementById('icon-picker-grid');
+      grid.innerHTML = '';
+      ICON_CATALOG.forEach(ic => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'icon-option';
+        btn.dataset.cls = ic.cls;
+        btn.setAttribute('role', 'radio');
+        btn.setAttribute('aria-label', ic.label + ': ' + ic.cls);
+        btn.innerHTML = `<i class="${ic.cls}" aria-hidden="true"></i><span>${ic.label}</span>`;
+        btn.addEventListener('click', () => selectIcon(ic.cls));
+        grid.appendChild(btn);
+      });
+    }
+
+    function selectIcon(cls) {
+      document.getElementById('atd-icone').value = cls;
+      document.getElementById('atd-icon-preview').className = cls;
+      document.getElementById('atd-icon-name-preview').textContent = cls;
+      document.querySelectorAll('#icon-picker-grid .icon-option').forEach(el => {
+        el.classList.toggle('selected', el.dataset.cls === cls);
+        el.setAttribute('aria-checked', el.dataset.cls === cls ? 'true' : 'false');
+      });
+    }
+
+    async function loadAtendimentosGrid() {
+      const grid = document.getElementById('atd-grid');
+      try {
+        const res = await Auth.apiFetch('/api/servicos');
+        const services = await res.json();
+        grid.innerHTML = '';
+        if (services.length === 0) {
+          grid.innerHTML = '<p style="color:var(--t3);text-align:center;grid-column:1/-1;padding:20px;">Nenhum serviço cadastrado.</p>';
+          return;
+        }
+        services.forEach(s => {
+          const card = document.createElement('div');
+          card.className = 'atd-card';
+          card.dataset.service = JSON.stringify(s);
+          card.innerHTML = `
+            <div class="atd-card-icon">
+              <i class="${escHtml(s.icone || 'fa-solid fa-ticket')}" aria-hidden="true"></i>
+            </div>
+            <div class="atd-card-name">${escHtml(s.nome)}</div>
+            <div class="atd-card-sigla">${s.sigla_geral || '?'} · ${s.sigla_pref || '?'}</div>
+            <div class="atd-card-actions">
+              <button class="btn btn-secondary atd-edit-btn" title="Editar" aria-label="Editar ${escHtml(s.nome)}">
+                <i class="fa-solid fa-pen" aria-hidden="true"></i>
+              </button>
+              <button class="btn btn-danger atd-del-btn" title="Excluir" aria-label="Excluir ${escHtml(s.nome)}">
+                <i class="fa-solid fa-trash" aria-hidden="true"></i>
+              </button>
+            </div>
+          `;
+          card.querySelector('.atd-edit-btn').addEventListener('click', () => {
+            openAtdModal(JSON.parse(card.dataset.service));
+          });
+          card.querySelector('.atd-del-btn').addEventListener('click', () => {
+            deleteServico(s.id || s.id_pref, s.nome);
+          });
+          grid.appendChild(card);
+        });
+      } catch (err) {
+        grid.innerHTML = '<p style="color:var(--t3);text-align:center;grid-column:1/-1;padding:20px;">Erro ao carregar serviços.</p>';
+      }
+    }
+
+    // ===== Editor de sequência de áudio =====
+    const SEQ_PLACEHOLDERS = ['{sigla}', '{numero}', '{guiche}'];
+    let _audioOptions = [];                       // nomes de áudio de /api/audios
+    const _seqState = { atd: [], global: [] };    // arrays de tokens em edição
+
+    async function loadAudioOptions() {
+      if (_audioOptions.length) return _audioOptions;
+      try {
+        const res = await Auth.apiFetch('/api/audios');
+        const data = await res.json();
+        _audioOptions = Array.isArray(data.audios) ? data.audios : [];
+      } catch (e) { _audioOptions = []; }
+      return _audioOptions;
+    }
+
+    function seqOptionsHtml(selected) {
+      let html = '<optgroup label="Marcadores">';
+      SEQ_PLACEHOLDERS.forEach(p => {
+        html += `<option value="${p}" ${p === selected ? 'selected' : ''}>${p}</option>`;
+      });
+      html += '</optgroup><optgroup label="Áudios">';
+      _audioOptions.forEach(a => {
+        const v = a.replace(/"/g, '&quot;');
+        html += `<option value="${v}" ${a === selected ? 'selected' : ''}>${v}</option>`;
+      });
+      html += '</optgroup>';
+      return html;
+    }
+
+    function seqRender(which) {
+      const host = document.getElementById(which === 'atd' ? 'seq-rows-atd' : 'seq-rows-global');
+      const tokens = _seqState[which];
+      host.innerHTML = '';
+      tokens.forEach((tok, i) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex; gap:6px; align-items:center; margin-bottom:6px;';
+        row.innerHTML =
+          `<select class="input-control" style="flex:1;" onchange="seqSet('${which}',${i},this.value)">${seqOptionsHtml(tok)}</select>` +
+          `<button type="button" class="btn btn-secondary" title="Subir" onclick="seqMove('${which}',${i},-1)"><i class="fa-solid fa-arrow-up"></i></button>` +
+          `<button type="button" class="btn btn-secondary" title="Descer" onclick="seqMove('${which}',${i},1)"><i class="fa-solid fa-arrow-down"></i></button>` +
+          `<button type="button" class="btn btn-danger" title="Remover" onclick="seqRemove('${which}',${i})"><i class="fa-solid fa-trash"></i></button>`;
+        host.appendChild(row);
+      });
+      if (tokens.length === 0) {
+        host.innerHTML = '<p style="font-size:0.75rem;color:var(--t3);">Vazio (usa o padrão global).</p>';
+      }
+    }
+
+    function seqSet(which, i, val) { _seqState[which][i] = val; }
+    function seqMove(which, i, dir) {
+      const arr = _seqState[which];
+      const j = i + dir;
+      if (j < 0 || j >= arr.length) return;
+      const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+      seqRender(which);
+    }
+    function seqRemove(which, i) { _seqState[which].splice(i, 1); seqRender(which); }
+    function seqAddRow(which) {
+      _seqState[which].push(_audioOptions[0] || '{numero}');
+      seqRender(which);
+    }
+    function seqTest(which) {
+      AudioPlayer.prime();
+      const files = AudioSequence.buildSequence(_seqState[which], { sigla: 'TG', numero: 27, guiche: 2 });
+      AudioPlayer.play(files);
+    }
+
+    async function openAtdModal(service) {
+      const modal = document.getElementById('atd-modal');
+      const title = document.getElementById('atd-modal-title');
+
+      if (service) {
+        title.textContent = 'Editar Serviço';
+        document.getElementById('atd-id').value      = service.id      || '';
+        document.getElementById('atd-id-pref').value = service.id_pref || '';
+        document.getElementById('atd-nome').value       = service.nome;
+        document.getElementById('atd-sigla-geral').value = service.sigla_geral || '';
+        document.getElementById('atd-sigla-pref').value  = service.sigla_pref  || '';
+        document.getElementById('atd-num-ini').value = service.num_ini;
+        document.getElementById('atd-num-max').value = service.num_max;
+        selectIcon(service.icone || 'fa-solid fa-ticket');
+        let seq = [];
+        if (service.audio_sequencia) {
+          try { const t = JSON.parse(service.audio_sequencia); if (Array.isArray(t)) seq = t; } catch (e) {}
+        }
+        _seqState.atd = seq;
+      } else {
+        title.textContent = 'Novo Serviço';
+        document.getElementById('atd-id').value       = '';
+        document.getElementById('atd-id-pref').value  = '';
+        document.getElementById('atd-nome').value        = '';
+        document.getElementById('atd-sigla-geral').value = '';
+        document.getElementById('atd-sigla-pref').value  = '';
+        document.getElementById('atd-num-ini').value  = '1';
+        document.getElementById('atd-num-max').value  = '999';
+        selectIcon('fa-solid fa-ticket');
+        _seqState.atd = [];
+      }
+
+      modal.classList.add('open');
+      setTimeout(() => document.getElementById('atd-nome').focus(), 80);
+
+      // Editor de sequência (carrega as opções de áudio sob demanda)
+      await loadAudioOptions();
+      seqRender('atd');
+    }
+
+    function closeAtdModal() {
+      document.getElementById('atd-modal').classList.remove('open');
+    }
+
+    async function saveServico() {
+      const nome       = document.getElementById('atd-nome').value.trim();
+      const sigla_geral = document.getElementById('atd-sigla-geral').value.trim();
+      const sigla_pref  = document.getElementById('atd-sigla-pref').value.trim();
+      const num_ini = parseInt(document.getElementById('atd-num-ini').value) || 1;
+      const num_max = parseInt(document.getElementById('atd-num-max').value) || 999;
+      const icone   = document.getElementById('atd-icone').value || 'fa-solid fa-ticket';
+      const id      = document.getElementById('atd-id').value;
+      const id_pref = document.getElementById('atd-id-pref').value;
+
+      if (!nome || !sigla_geral || !sigla_pref) {
+        showToast('Nome e ambas as siglas são obrigatórios.', 'error');
+        return;
+      }
+
+      try {
+        const res = await Auth.apiFetch('/api/servicos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: id || undefined, id_pref: id_pref || undefined, nome, sigla_geral, sigla_pref, num_ini, num_max, icone, audio_sequencia: _seqState.atd })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast(id ? 'Serviço atualizado!' : 'Serviço criado!', 'success');
+          closeAtdModal();
+          loadAtendimentosGrid();
+          loadMappingData();
+        } else {
+          showToast(data.error || 'Erro ao salvar serviço.', 'error');
+        }
+      } catch (err) {
+        showToast('Erro de rede — tente novamente.', 'error');
+      }
+    }
+
+    async function deleteServico(id, nome) {
+      if (!confirm(`Excluir "${nome}" (GERAL e PREFERENCIAL)? Esta ação não pode ser desfeita.`)) return;
+      try {
+        const res = await Auth.apiFetch(`/api/servicos/${id}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.success) {
+          showToast('Serviço excluído.', 'success');
+          loadAtendimentosGrid();
+          loadMappingData();
+        } else {
+          showToast('Erro ao excluir serviço.', 'error');
+        }
+      } catch (err) {
+        showToast('Erro de rede — tente novamente.', 'error');
+      }
+    }
+
+    // Toast Utility
+    function showToast(message, type = 'info') {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-message');
+      const toastIcon = document.getElementById('toast-icon');
+      
+      toastMsg.textContent = message;
+      if (type === 'success') {
+        toastIcon.className = 'fa-solid fa-circle-check';
+        toastIcon.textContent = '';
+        toastIcon.style.color = 'var(--accent-green)';
+        toast.style.borderLeftColor = 'var(--accent-green)';
+      } else if (type === 'error') {
+        toastIcon.className = 'fa-solid fa-triangle-exclamation';
+        toastIcon.textContent = '';
+        toastIcon.style.color = 'var(--accent-red)';
+        toast.style.borderLeftColor = 'var(--accent-red)';
+      } else {
+        toastIcon.className = 'fa-solid fa-circle-info';
+        toastIcon.textContent = '';
+        toastIcon.style.color = 'var(--accent)';
+        toast.style.borderLeftColor = 'var(--accent)';
+      }
+      
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3000);
+    }
+  </script>
+</body>
+</html>

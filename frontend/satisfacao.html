@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mafra Atende - Pesquisa de Satisfação</title>
+    
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="/vendor/fa/css/all.min.css"
+          onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css'">
+
+    <style>
+        /* --- CONFIGURAÇÕES GERAIS --- */
+        html, body {
+            height: 100%;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-body);
+            background-color: var(--s1);
+            color: var(--t1);
+        }
+
+        h1, h2, h3, h4, h5, h6, header, .btn, .step-title, .emoji-btn {
+            font-family: var(--font-title);
+        }
+
+        /* Cabeçalho */
+        header.navbar {
+            height: 90px;
+            background: rgba(10, 14, 26, 0.85);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--b1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+            font-size: 1.8rem;
+            font-weight: 800;
+            gap: 15px;
+            text-transform: uppercase;
+        }
+
+        .navbar img {
+            height: 55px;
+            width: auto;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+        }
+
+        /* Container de Conteúdo */
+        .main-container {
+            height: calc(100% - 90px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        /* Painel Glassmorphic */
+        .glass-panel {
+            background: var(--s2);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--b1);
+            border-radius: var(--border-radius);
+            box-shadow: var(--card-shadow);
+            padding: 40px;
+            width: 100%;
+            max-width: 600px;
+            text-align: center;
+            transition: var(--transition-smooth);
+        }
+
+        /* --- FLUXO DE TELAS (STEPS) --- */
+        .step {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            animation: slideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        .step.active {
+            display: flex;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .step-title {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 10px;
+            letter-spacing: -0.02em;
+        }
+
+        .step-subtitle {
+            color: var(--t2);
+            font-size: 1.1rem;
+            margin-bottom: 30px;
+        }
+
+        /* --- PASSO 1: DIGITAR SENHA --- */
+        .ticket-input-container {
+            width: 100%;
+            max-width: 320px;
+            margin-bottom: 25px;
+        }
+
+        .ticket-input {
+            width: 100%;
+            padding: 18px;
+            border-radius: var(--border-radius);
+            border: 2px solid var(--b1);
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--t1);
+            font-size: 2.2rem;
+            font-weight: 800;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-family: var(--font-title);
+            transition: var(--transition-smooth);
+        }
+
+        .ticket-input:focus {
+            outline: none;
+            border-color: var(--accent-strong);
+            background: rgba(255, 255, 255, 0.06);
+            box-shadow: 0 0 0 4px rgba(255, 82, 82, 0.15);
+        }
+
+        /* Teclado Virtual Compacto */
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            width: 100%;
+            max-width: 320px;
+            margin-bottom: 25px;
+        }
+
+        .key {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--b1);
+            border-radius: 12px;
+            color: var(--t1);
+            font-size: 1.4rem;
+            font-weight: 700;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .key:active {
+            transform: scale(0.95);
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .key.clear {
+            background: rgba(211, 47, 47, 0.15);
+            border-color: rgba(211, 47, 47, 0.3);
+            color: #ff8a80;
+        }
+
+        .key.clear:active {
+            background: rgba(211, 47, 47, 0.3);
+        }
+
+        /* --- PASSO 2: AVALIAÇÃO --- */
+        .operator-badge {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--b1);
+            padding: 15px 25px;
+            border-radius: var(--border-radius);
+            margin-bottom: 30px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .operator-name {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--t1);
+        }
+
+        .booth-name {
+            font-size: 1rem;
+            color: var(--t3);
+            margin-top: 4px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        /* Grade de Emojis */
+        .emoji-grid {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .emoji-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+            transition: var(--transition-smooth);
+            padding: 10px 5px;
+            border-radius: 12px;
+        }
+
+        .emoji-btn:hover, .emoji-btn.selected {
+            background: rgba(255, 255, 255, 0.04);
+            transform: translateY(-5px);
+        }
+
+        .emoji-btn.selected {
+            background: rgba(255, 82, 82, 0.1);
+            border: 1px solid rgba(255, 82, 82, 0.2);
+        }
+
+        .emoji-img {
+            font-size: 3.5rem;
+            transition: transform 0.2s ease-in-out;
+        }
+
+        .emoji-btn:active .emoji-img {
+            transform: scale(0.85);
+        }
+
+        .emoji-label {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--t2);
+        }
+
+        .emoji-btn.selected .emoji-label {
+            color: var(--accent-strong);
+        }
+
+        /* Campo de texto de comentário */
+        .comment-box {
+            width: 100%;
+            padding: 15px;
+            border-radius: var(--border-radius);
+            border: 1px solid var(--b1);
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--t1);
+            font-family: var(--font-body);
+            font-size: 1rem;
+            resize: none;
+            box-sizing: border-box;
+            margin-bottom: 25px;
+            transition: var(--transition-smooth);
+        }
+
+        .comment-box:focus {
+            outline: none;
+            border-color: var(--accent-strong);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        /* --- BOTÕES --- */
+        .btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 16px 40px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 15px rgba(211, 47, 47, 0.25);
+            transition: var(--transition-smooth);
+            width: 100%;
+            justify-content: center;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(211, 47, 47, 0.4);
+            filter: brightness(1.1);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: var(--s3);
+            color: var(--t1);
+            border: 1px solid var(--b1);
+            box-shadow: none;
+            margin-top: 12px;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--t1);
+            box-shadow: none;
+        }
+
+        /* --- TOAST DE AVISO --- */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            z-index: 1000;
+            background: var(--s2);
+            border: 1px solid var(--b1);
+            padding: 16px 24px;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            opacity: 0;
+            pointer-events: none;
+            transition: var(--transition-smooth);
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <header class="navbar">
+        <img src="logo.png" onerror="this.src='https://raw.githubusercontent.com/IgorRendPREF/Blocks/refs/heads/main/Bras%C3%A3o_do_munic%C3%ADpio_de_Mafra_(SC).svg.png'" alt="Brasão de Mafra">
+        <span>Mafra Atende - Pesquisa de Satisfação</span>
+    </header>
+
+    <div class="main-container">
+        
+        <div class="glass-panel">
+
+            <!-- PASSO 1: DIGITAR A SENHA -->
+            <div id="step-1" class="step active">
+                <h2 class="step-title">Insira sua Senha</h2>
+                <p class="step-subtitle">Digite a senha que foi chamada no painel para iniciar a avaliação</p>
+                
+                <div class="ticket-input-container">
+                    <input type="text" id="ticket-input" class="ticket-input" placeholder="EX: TG001" maxlength="6" autofocus>
+                </div>
+
+                <!-- Teclado Virtual -->
+                <div class="keypad">
+                    <button class="key" onclick="pressKey('A')">A</button>
+                    <button class="key" onclick="pressKey('G')">G</button>
+                    <button class="key" onclick="pressKey('P')">P</button>
+                    
+                    <button class="key" onclick="pressKey('1')">1</button>
+                    <button class="key" onclick="pressKey('2')">2</button>
+                    <button class="key" onclick="pressKey('3')">3</button>
+                    
+                    <button class="key" onclick="pressKey('4')">4</button>
+                    <button class="key" onclick="pressKey('5')">5</button>
+                    <button class="key" onclick="pressKey('6')">6</button>
+                    
+                    <button class="key" onclick="pressKey('7')">7</button>
+                    <button class="key" onclick="pressKey('8')">8</button>
+                    <button class="key" onclick="pressKey('9')">9</button>
+                    
+                    <button class="key clear" onclick="pressKey('CLEAR')"><i class="fa-solid fa-eraser"></i></button>
+                    <button class="key" onclick="pressKey('0')">0</button>
+                    <button class="key clear" onclick="pressKey('BACK')"><i class="fa-solid fa-delete-left"></i></button>
+                </div>
+
+                <button class="btn" onclick="buscarSenha()">
+                    <i class="fa-solid fa-circle-play"></i> Iniciar Avaliação
+                </button>
+            </div>
+
+            <!-- PASSO 2: AVALIAÇÃO DE SATISFAÇÃO -->
+            <div id="step-2" class="step">
+                <h2 class="step-title">Avalie o Atendimento</h2>
+                <p class="step-subtitle" style="margin-bottom: 20px;">Como foi sua experiência com nosso atendente?</p>
+                
+                <div class="operator-badge">
+                    <div class="operator-name" id="display-operador">NOME OPERADOR</div>
+                    <div class="booth-name" id="display-servico-guiche">SERVIÇO - GUICHÊ 00</div>
+                </div>
+
+                <!-- Escala de Emojis -->
+                <div class="emoji-grid">
+                    <button class="emoji-btn" onclick="selectScore(1)" id="emoji-1">
+                        <div class="emoji-img">😡</div>
+                        <div class="emoji-label">Péssimo</div>
+                    </button>
+                    <button class="emoji-btn" onclick="selectScore(2)" id="emoji-2">
+                        <div class="emoji-img">😕</div>
+                        <div class="emoji-label">Ruim</div>
+                    </button>
+                    <button class="emoji-btn" onclick="selectScore(3)" id="emoji-3">
+                        <div class="emoji-img">😐</div>
+                        <div class="emoji-label">Regular</div>
+                    </button>
+                    <button class="emoji-btn" onclick="selectScore(4)" id="emoji-4">
+                        <div class="emoji-img">🙂</div>
+                        <div class="emoji-label">Bom</div>
+                    </button>
+                    <button class="emoji-btn" onclick="selectScore(5)" id="emoji-5">
+                        <div class="emoji-img">😀</div>
+                        <div class="emoji-label">Excelente</div>
+                    </button>
+                </div>
+
+                <textarea id="comment-box" class="comment-box" rows="3" placeholder="Quer deixar algum comentário adicional? (Opcional)"></textarea>
+
+                <button class="btn" onclick="enviarAvaliacao()">
+                    <i class="fa-solid fa-paper-plane"></i> Enviar Avaliação
+                </button>
+                <button class="btn btn-secondary" onclick="navegar(1)">
+                    <i class="fa-solid fa-arrow-left"></i> Voltar
+                </button>
+            </div>
+
+            <!-- PASSO 3: AGRADECIMENTO -->
+            <div id="step-3" class="step">
+                <div style="font-size: 6rem; color: var(--state-success); margin-bottom: 20px; animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+                <h2 class="step-title">Avaliação Concluída!</h2>
+                <p class="step-subtitle" style="max-width: 400px; margin-bottom: 0;">
+                    Muito obrigado por dedicar seu tempo. Sua opinião nos ajuda a aprimorar nossos serviços e atendimentos diariamente!
+                </p>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Toast de Notificação -->
+    <div id="toast" class="toast">
+        <i class="fa-solid fa-circle-exclamation" style="font-size: 1.2rem; color: #ff8a80;"></i>
+        <span id="toast-message">Mensagem de aviso</span>
+    </div>
+
+    <script>
+        let ticketInfo = null;
+        let selectedScore = 0;
+
+        function navegar(stepId) {
+            document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
+            document.getElementById(`step-${stepId}`).classList.add('active');
+            
+            if (stepId === 1) {
+                // Reset form state
+                document.getElementById('ticket-input').value = "";
+                document.getElementById('comment-box').value = "";
+                selectedScore = 0;
+                document.querySelectorAll('.emoji-btn').forEach(btn => btn.classList.remove('selected'));
+                ticketInfo = null;
+                setTimeout(() => document.getElementById('ticket-input').focus(), 300);
+            }
+        }
+
+        // Teclado Virtual
+        function pressKey(key) {
+            const input = document.getElementById('ticket-input');
+            if (key === 'CLEAR') {
+                input.value = "";
+            } else if (key === 'BACK') {
+                input.value = input.value.slice(0, -1);
+            } else {
+                if (input.value.length < 6) {
+                    input.value += key;
+                }
+            }
+            input.focus();
+        }
+
+        // Buscar Senha
+        async function buscarSenha() {
+            const senha = document.getElementById('ticket-input').value.trim();
+            if (!senha) {
+                showToast("Por favor, digite a sua senha.");
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/satisfacao/buscar-senha?senha=${senha}`);
+                const data = await response.json();
+
+                if (data.success && data.ticketInfo) {
+                    ticketInfo = data.ticketInfo;
+                    
+                    // Preenche dados do operador e guichê
+                    document.getElementById('display-operador').textContent = ticketInfo.operador_nome || "OPERADOR GERAL";
+                    document.getElementById('display-servico-guiche').textContent = 
+                        `${ticketInfo.servico_nome} - GUICHÊ ${ticketInfo.guiche || '-'}`;
+                    
+                    // Transiciona para a tela de avaliação
+                    navegar(2);
+                } else {
+                    showToast(data.message || "Senha inválida ou não chamada.");
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Erro de conexão com o servidor.");
+            }
+        }
+
+        // Selecionar nota de emoji
+        function selectScore(score) {
+            selectedScore = score;
+            document.querySelectorAll('.emoji-btn').forEach(btn => btn.classList.remove('selected'));
+            document.getElementById(`emoji-${score}`).classList.add('selected');
+        }
+
+        // Enviar Avaliação
+        async function enviarAvaliacao() {
+            if (selectedScore === 0) {
+                showToast("Por favor, selecione uma nota de satisfação.");
+                return;
+            }
+
+            const comentarios = document.getElementById('comment-box').value.trim();
+
+            try {
+                const response = await fetch('/api/satisfacao/avaliar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        senha: ticketInfo.senha,
+                        operacao_id: ticketInfo.operacao_id,
+                        operador: ticketInfo.operador_nome,
+                        guiche: ticketInfo.guiche,
+                        nota: selectedScore,
+                        comentarios: comentarios
+                    })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    navegar(3);
+                    // Retorna para a tela de início após 4 segundos
+                    setTimeout(() => {
+                        navegar(1);
+                    }, 4000);
+                } else {
+                    showToast("Erro ao gravar sua avaliação.");
+                }
+            } catch (err) {
+                console.error(err);
+                showToast("Erro de rede ao enviar avaliação.");
+            }
+        }
+
+        // Mostrar Toast
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

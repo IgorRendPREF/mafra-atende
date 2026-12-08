@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mafra Atende - Portal</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .portal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 30px;
+      margin-top: 40px;
+    }
+    .portal-card {
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      cursor: pointer;
+    }
+    .portal-card h3 {
+      font-size: 1.5rem;
+      margin-bottom: 12px;
+      color: var(--t1);
+      transition: var(--transition-smooth);
+    }
+    .portal-card:hover h3 {
+      color: var(--accent-strong);
+    }
+    .portal-icon {
+      font-size: 3rem;
+      margin-bottom: 20px;
+      background: var(--accent);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: inline-block;
+    }
+    .portal-desc {
+      color: var(--t2);
+      font-size: 0.95rem;
+      line-height: 1.5;
+      flex-grow: 1;
+    }
+    /* Login Modal styles */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(5px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: var(--transition-smooth);
+    }
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-content {
+      width: 100%;
+      max-width: 400px;
+      transform: scale(0.9);
+      transition: var(--transition-smooth);
+    }
+    .modal-overlay.open .modal-content {
+      transform: scale(1);
+    }
+    .hero {
+      text-align: center;
+      margin-top: 60px;
+      margin-bottom: 20px;
+    }
+    .hero h2 {
+      font-size: 2.5rem;
+      margin-bottom: 16px;
+      background: linear-gradient(135deg, var(--t1), var(--t2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero p {
+      color: var(--t2);
+      font-size: 1.125rem;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <nav class="navbar">
+    <div class="logo" style="display: flex; align-items: center; gap: 10px;">
+      <img src="logo.png" alt="Mafra Atende Logo" style="height: 45px; width: auto; object-fit: contain;">
+      <span>Mafra Atende</span>
+    </div>
+    <div class="nav-links">
+      <a href="#" class="nav-link active">Portal</a>
+      <a href="painel.html" class="nav-link">Painel TV</a>
+      <a href="totem.html" class="nav-link">Totem</a>
+      <a href="#" onclick="openLoginModal()" class="nav-link">Acesso Restrito</a>
+    </div>
+  </nav>
+
+  <!-- Main Container -->
+  <div class="container" style="max-width: 1200px; margin: 0 auto; padding: 0 20px 60px 20px;">
+    
+    <header class="hero slide-in">
+      <h2>Gestão Inteligente de Filas e Atendimentos</h2>
+      <p>Uma solução leve, 100% web e projetada para TV, totens de autoatendimento e controle de guichês.</p>
+    </header>
+
+    <!-- Portal Shortcuts Grid -->
+    <div class="portal-grid slide-in" style="animation-delay: 0.1s;">
+      
+      <!-- Card 1: Public Panel -->
+      <a href="painel.html" class="glass-panel portal-card">
+        <div class="portal-icon">📺</div>
+        <h3>Painel da TV</h3>
+        <p class="portal-desc">Exibição pública das senhas chamadas em tempo real na TV ou monitor da sala de espera, com chamada por voz e player de mídia integrado.</p>
+      </a>
+
+      <!-- Card 2: Totem -->
+      <a href="totem.html" class="glass-panel portal-card">
+        <div class="portal-icon">🎟️</div>
+        <h3>Totem de Senhas</h3>
+        <p class="portal-desc">Emissão de senhas (Geral, Preferencial, etc.) para autoatendimento. Permite emitir senhas e imprimir diretamente na Elgin i9.</p>
+      </a>
+
+      <!-- Card 3: Operator Booth -->
+      <div onclick="openLoginModal('operator')" class="glass-panel portal-card">
+        <div class="portal-icon">💼</div>
+        <h3>Console do Guichê</h3>
+        <p class="portal-desc">Console de atendimento para os operadores do guichê chamarem senhas, repetirem chamados, registrarem ausências e realizarem transferências.</p>
+      </div>
+
+      <!-- Card 4: Reports & Charts -->
+      <div onclick="openLoginModal('reports')" class="glass-panel portal-card">
+        <div class="portal-icon">📊</div>
+        <h3>Relatórios e Estatísticas</h3>
+        <p class="portal-desc">Painel gerencial para acompanhar o tempo médio de espera, tempo de atendimento, produtividade do guichê e estatísticas completas.</p>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Login Modal -->
+  <div id="login-modal" class="modal-overlay">
+    <div class="glass-panel modal-content">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <h3 id="modal-title" style="font-size: 1.5rem;">Identificação do Operador</h3>
+        <span onclick="closeLoginModal()" style="cursor: pointer; font-size: 1.5rem; color: var(--t3);">&times;</span>
+      </div>
+      
+      <form id="login-form">
+        <div class="input-group" id="user-text-group" style="display: none;">
+          <label class="input-label" for="username">Usuário</label>
+          <input class="input-control" type="text" id="username" placeholder="Digite seu usuário">
+        </div>
+        <div class="input-group" id="user-select-group">
+          <label class="input-label" for="username-select">Selecione seu Nome</label>
+          <select class="input-control" id="username-select"></select>
+        </div>
+        <div class="input-group" style="margin-bottom: 24px;">
+          <label class="input-label" for="password">Senha (se houver)</label>
+          <input class="input-control" type="password" id="password" placeholder="Digite sua senha">
+        </div>
+        <div id="login-error" style="color: var(--state-error); font-size: 0.875rem; margin-bottom: 16px; display: none;">
+          Usuário ou senha inválidos.
+        </div>
+        <button type="submit" class="btn" style="width: 100%; justify-content: center;">
+          Entrar no Sistema
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Global Toast -->
+  <div id="toast" class="toast">
+    <span id="toast-icon">ℹ️</span>
+    <span id="toast-message">Mensagem informativa</span>
+  </div>
+
+  <script src="auth.js"></script>
+  <script>
+    let destinationPage = 'operator'; // 'operator', 'reports' or 'config'
+
+    async function openLoginModal(type = 'operator') {
+      destinationPage = type;
+      const modalTitle = document.getElementById('modal-title');
+      const textGroup = document.getElementById('user-text-group');
+      const selectGroup = document.getElementById('user-select-group');
+      
+      if (type === 'reports') {
+        modalTitle.textContent = 'Acesso Administrativo';
+        textGroup.style.display = 'block';
+        selectGroup.style.display = 'none';
+        document.getElementById('username').required = true;
+        document.getElementById('username-select').required = false;
+        document.getElementById('login-modal').classList.add('open');
+        document.getElementById('username').focus();
+      } else {
+        modalTitle.textContent = 'Identificação do Operador';
+        textGroup.style.display = 'none';
+        selectGroup.style.display = 'block';
+        document.getElementById('username').required = false;
+        document.getElementById('username-select').required = true;
+        
+        // Load operators from legacy database
+        try {
+          const res = await fetch('/api/operadores');
+          const operators = await res.json();
+          const select = document.getElementById('username-select');
+          select.innerHTML = '<option value="">-- Selecione seu Nome --</option>';
+          operators.forEach(op => {
+            const opt = document.createElement('option');
+            opt.value = op.nome;
+            opt.textContent = op.nome;
+            select.appendChild(opt);
+          });
+        } catch(err) {
+          console.error('Erro ao buscar operadores:', err);
+        }
+        
+        document.getElementById('login-modal').classList.add('open');
+        document.getElementById('username-select').focus();
+      }
+    }
+
+    function closeLoginModal() {
+      document.getElementById('login-modal').classList.remove('open');
+      document.getElementById('login-form').reset();
+      document.getElementById('login-error').style.display = 'none';
+    }
+
+    // Login Form Submit handler
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const usuario = (destinationPage === 'reports') ? 
+                      document.getElementById('username').value : 
+                      document.getElementById('username-select').value;
+      const senha = document.getElementById('password').value;
+
+      try {
+        const response = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ usuario, senha })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+          // Store user session details
+          Auth.saveToken(data.token);
+          showToast('Login realizado com sucesso!', 'success');
+          
+          setTimeout(() => {
+            if (destinationPage === 'reports') {
+              window.location.href = 'relatorios.html';
+            } else {
+              window.location.href = 'dashboard.html';
+            }
+          }, 800);
+        } else {
+          document.getElementById('login-error').textContent = data.message || 'Erro de autenticação';
+          document.getElementById('login-error').style.display = 'block';
+        }
+      } catch (err) {
+        document.getElementById('login-error').textContent = 'Erro ao se conectar com o servidor.';
+        document.getElementById('login-error').style.display = 'block';
+      }
+    });
+
+    // Toast Utility
+    function showToast(message, type = 'info') {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-message');
+      const toastIcon = document.getElementById('toast-icon');
+      
+      toastMsg.textContent = message;
+      if (type === 'success') {
+        toastIcon.textContent = '✅';
+        toast.style.borderLeftColor = 'var(--state-success)';
+      } else if (type === 'error') {
+        toastIcon.textContent = '❌';
+        toast.style.borderLeftColor = 'var(--state-error)';
+      } else {
+        toastIcon.textContent = 'ℹ️';
+        toast.style.borderLeftColor = 'var(--accent-strong)';
+      }
+      
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3000);
+    }
+  </script>
+</body>
+</html>

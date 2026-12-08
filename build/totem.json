@@ -1,0 +1,24 @@
+{
+  "appId": "com.mafra.atende.totem",
+  "productName": "Mafra Atende Totem",
+  "copyright": "Copyright © 2026 Prefeitura de Mafra",
+  "directories": { "output": "dist/totem" },
+  "extraMetadata": { "main": "main-totem.js" },
+  "files": [
+    "main-totem.js",
+    "preload-totem.js",
+    "electron/config.js",
+    "electron/display-layout.js",
+    "config-servidor.html",
+    "frontend/**/*"
+  ],
+  "win": { "target": ["msi"], "icon": "frontend/logo.png" },
+  "msi": {
+    "oneClick": false,
+    "perMachine": true,
+    "runAfterFinish": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "Mafra Atende Totem"
+  }
+}
